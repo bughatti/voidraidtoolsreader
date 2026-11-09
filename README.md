@@ -1,5 +1,7 @@
 # VoidRaidToolsReader
 
+**Works on:** WoW Midnight only
+
 **The required companion to VoidRaidTools — records boss events so its alerts know what really happens in each fight.**
 
 VoidRaidToolsReader quietly records boss and enemy casts and party buff/debuff traces during fights in raids and dungeons. VoidRaidTools uses that data to fire the right alerts, and — only if you allow it — your sessions help the shared model learn what each boss actually does in Midnight content.
@@ -69,7 +71,7 @@ Every API used is part of Blizzard's documented addon interface. The data is the
 
 ## Compatibility
 
-- **WoW 12.1.5** (Midnight Season 2)
+- **WoW Midnight** 12.1.5 (Season 2) only
 - Install together with **VoidRaidTools**
 
 ---
