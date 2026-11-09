@@ -1,5 +1,9 @@
 # VoidRaidToolsReader Changelog
 
+## [1.0.17] — 2026-11-09
+
+- **Fixed: box borders missing a side.** Depending on where a window sat on screen, its left, right or bottom line could vanish. Borders are now exactly one screen pixel and can't round away.
+
 ## [1.0.16] — 2026-11-03
 
 ### Changed
