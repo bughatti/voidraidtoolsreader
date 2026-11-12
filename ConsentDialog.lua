@@ -15,6 +15,7 @@
 -- /vrtr  → shows current state + opens dialog if you want to change it
 ----------------------------------------------------------------------
 
+local _, ns = ...   -- ns.Move (VoidMove.lua)
 local CONSENT_VERSION = 2  -- bump if we add new data categories or wording
 
 local UPLOADER_URL = "https://github.com/bughatti/voidscout-uploader/releases/latest"
@@ -62,6 +63,7 @@ local function BuildDialog()
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    ns.Move(f, { db = function() return VoidRaidToolsReaderDB end, key = "consent" })   -- drag + kept after a restart (VoidMove.lua)
 
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOP", 0, -16)
