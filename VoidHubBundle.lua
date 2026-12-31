@@ -85,7 +85,11 @@ _G.VoidHubToggles = _G.VoidHubToggles or {}
 do
     -- 3: VoidSequencer, VoidPlates, VoidFrames and VoidCheatSheet listed on WoW Forever again (2 hid
     -- them as Midnight-only; all four work there; the user, 2026-11-11: "seq is not in the new hud")
-    local QUICK_VERSION = 3
+    -- 4: VoidDungeon listed (dungeon guide + marking board; it had no hub entry, the user 2026-11-14)
+    -- 5: VoidCheatSheet is retail only (its WoW Forever sheets are in VoidDungeon, 2026-11-15): left
+    --    out on WoW Forever again
+    -- 7: right-click on the hub button opens the VoidHub window (Libs\VoidHub), Shift+right-click the older panel
+    local QUICK_VERSION = 12   -- 12 (2026-12-30): an addon's launcher can name its row (launcher.label: VoidLayer names the parts that run); 11 (2026-12-26): VoidMap is "Map & quests" with its parts under it (World map, Quest guide, GPS), like VoidBars; 10 (2026-12-21): an addon's parts as lines under it (launcher.parts: VoidBars' five), and the old separate entries they replace hidden; 9 (2026-12-21): the VoidBars merge's names (Bars & combat, Rotation key, Party & raid frames); 8 (2026-12-11): VoidCraft in the Professions group
     if (_G.__VoidQuickVersion or 0) < QUICK_VERSION then
         _G.__VoidQuickVersion = QUICK_VERSION
         local Q = {}
@@ -97,16 +101,17 @@ do
         -- name, label, group; noForever = does nothing on WoW Forever (Midnight content)
         local GROUPS = { "Questing and travel", "Gear and gold", "Professions", "Combat", "PvP and groups", "Other" }
         local ADDONS = {
-            { "VoidQuest", "Quests", 1 }, { "VoidGPS", "GPS", 1 }, { "VoidMap", "World map", 1 },
+            { "VoidQuest", "Quests", 1 }, { "VoidGPS", "GPS", 1 }, { "VoidMap", "Map & quests", 1 },
+            { "VoidDungeon", "Dungeons", 1 },
             { "VoidLayer", "Layers", 1 }, { "VoidSweep", "Map radar", 1 },
             { "VoidGear", "Gear", 2 }, { "VoidBags", "Bags", 2 }, { "VoidAH", "Auction House", 2 },
-            { "VoidProf", "Professions", 3 }, { "VoidGather", "Gathering", 3 }, { "VoidFisher", "Fishing", 3 },
-            { "VoidBars", "Action bars", 4 }, { "VoidTank", "Tank tools", 4 }, { "VoidAlert", "Alerts", 4 },
-            { "VoidSequencer", "Sequencer", 4 }, { "VoidPlates", "Nameplates", 4 },
-            { "VoidFrames", "Party frames", 4 }, { "VoidCheatSheet", "Cheat sheets", 4 },
+            { "VoidProf", "Professions", 3 }, { "VoidCraft", "Crafting", 3 }, { "VoidGather", "Gathering", 3 }, { "VoidFisher", "Fishing", 3 },
+            { "VoidBars", "Bars & combat", 4 }, { "VoidTank", "Tank tools", 4 },
+            { "VoidSequencer", "Rotation key", 4 }, { "VoidPlates", "Nameplates", 4 },
+            { "VoidFrames", "Party & raid frames", 4 }, { "VoidCheatSheet", "Cheat sheets", 4, true },
             { "VoidRaidTools", "Raid tools", 4, true }, { "VoidRaidToolsReader", "VRT reader", 4, true },
-            { "VoidDice", "Dice", 4 }, { "VoidComp", "Comp tool", 4 },
-            { "VoidBounty", "Bounties", 5 }, { "VoidScout", "Scout", 5 }, { "VoidPug", "Pug tracker", 5 },
+            { "VoidComp", "Comp tool", 4 },
+            { "VoidHonor", "PvP rank", 5 }, { "VoidBounty", "Bounties", 5 }, { "VoidScout", "Scout", 5 }, { "VoidPug", "Pug tracker", 5 },
             { "VoidLFG", "Group finder", 5 }, { "VoidWatcher", "Watcher", 5 },
             { "VoidCalendar", "Calendar", 6 }, { "VoidAsk", "Ask", 6 }, { "VoidUI", "UI", 6 },
         }
@@ -152,13 +157,29 @@ do
             for _, list in pairs(toggles) do table.sort(list, function(a, b) return (a.order or 0) < (b.order or 0) end) end
             local groups, known = {}, {}
             for gi = 1, #GROUPS do groups[gi] = { name = GROUPS[gi], addons = {} } end
+            -- an addon's parts (launcher.parts: a list, or a function giving one): lines under it that open each part
+            -- (the user, 12-21: VoidBars' pieces sat all over the drawer, "i just want it cleaner"). A part can say
+            -- which old addon it replaces (part.addon): that one's own entry isn't listed again.
+            local parts, replaced = {}, {}
+            for name, l in pairs(_G.VoidHubLaunchers or {}) do
+                if type(l) == "table" and l.parts then
+                    local ok, list = true, l.parts
+                    if type(list) == "function" then ok, list = pcall(list) end
+                    if ok and type(list) == "table" then
+                        parts[name] = list
+                        for _, p in ipairs(list) do if p.addon then replaced[p.addon] = true end end
+                    end
+                end
+            end
             for _, a in ipairs(ADDONS) do
                 local name = a[1]
                 known[name] = true
                 local open, launcher = opener(name)
                 local sw = toggles[name]
-                if (open or sw) and not (FOREVER and a[4]) then
-                    table.insert(groups[a[3]].addons, { name = name, label = a[2], open = open, icon = iconOf(name, launcher), toggles = sw or {} })
+                if (open or sw) and not (FOREVER and a[4]) and not (replaced[name] and not sw) then
+                    local L = _G.VoidHubLaunchers and _G.VoidHubLaunchers[name]
+                    table.insert(groups[a[3]].addons, { name = name, label = (type(L) == "table" and type(L.label) == "string" and L.label) or a[2], open = open, icon = iconOf(name, launcher),
+                        toggles = sw or {}, parts = parts[name] })
                 end
             end
             for owner, list in pairs(toggles) do   -- switches of an addon this list doesn't know
@@ -174,7 +195,7 @@ do
         ------------------------------------------------------------------
         -- rows (reused): kind = "group" | "addon" | "toggle"
         ------------------------------------------------------------------
-        local rows, COL_W, ROW_H = {}, 230, { group = 20, addon = 22, toggle = 18 }
+        local rows, COL_W, ROW_H = {}, 230, { group = 20, addon = 22, toggle = 18, part = 18 }
 
         local function flip(e)
             local pending = afterCombat[e]
@@ -184,10 +205,10 @@ do
                 -- a click flips what's waiting for the fight to end (Astra, 2026-11-07)
                 if want == isOn(e) then
                     afterCombat[e] = nil
-                    print(("|cff00c7ffVoid|r %s: no change."):format(e.label))
+                    print(("|cff8fd6ffVoid|r %s: no change."):format(e.label))
                 else
                     afterCombat[e] = want
-                    print(("|cff00c7ffVoid|r %s: after this fight."):format(e.label))
+                    print(("|cff8fd6ffVoid|r %s: after this fight."):format(e.label))
                 end
                 return
             end
@@ -216,18 +237,21 @@ do
             r.line:SetHeight(1)
             r.line:SetPoint("BOTTOMLEFT", 6, 1)
             r.line:SetPoint("BOTTOMRIGHT", -6, 1)
-            r.line:SetColorTexture(0, 0.78, 1, 0.25)
+            r.line:SetColorTexture(0.56, 0.84, 1, 0.25)
             r.hl = r:CreateTexture(nil, "BACKGROUND")
             r.hl:SetAllPoints()
-            r.hl:SetColorTexture(0, 0.78, 1, 0.12)
+            r.hl:SetColorTexture(0.56, 0.84, 1, 0.12)
             r.hl:Hide()
             r:SetScript("OnEnter", function(self)
                 if self.kind == "group" then return end
                 self.hl:Show()
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 if self.kind == "addon" then
-                    GameTooltip:SetText("|cff00c7ff" .. self.a.name .. "|r")
+                    GameTooltip:SetText("|cff8fd6ff" .. self.a.name .. "|r")
                     GameTooltip:AddLine(self.a.open and "Click to open" or "No window: its switches are below", 1, 1, 1)
+                elseif self.kind == "part" then
+                    GameTooltip:SetText(self.p.label, 1, 1, 1)
+                    GameTooltip:AddLine(self.p.tip or "Click to open", 0.8, 0.8, 0.8, true)
                 else
                     GameTooltip:SetText(self.e.label, 1, 1, 1)
                     if self.e.tip then GameTooltip:AddLine(self.e.tip, 0.8, 0.8, 0.8, true) end
@@ -239,6 +263,10 @@ do
                 if self.kind == "addon" and self.a.open then
                     box:Hide()
                     local ok, err = pcall(self.a.open, button)
+                    if not ok then geterrorhandler()(err) end
+                elseif self.kind == "part" and self.p.onClick then
+                    box:Hide()
+                    local ok, err = pcall(self.p.onClick, button)
                     if not ok then geterrorhandler()(err) end
                 elseif self.kind == "toggle" then
                     flip(self.e)
@@ -269,6 +297,7 @@ do
                 local block = { { kind = "group", g = g } }
                 for _, a in ipairs(g.addons) do
                     block[#block + 1] = { kind = "addon", a = a }
+                    for _, p in ipairs(a.parts or {}) do block[#block + 1] = { kind = "part", p = p } end
                     for _, e in ipairs(a.toggles) do block[#block + 1] = { kind = "toggle", e = e } end
                 end
                 items[#items + 1] = block
@@ -284,7 +313,7 @@ do
                 for _, it in ipairs(b) do
                     n = n + 1
                     local r = row(n)
-                    r.kind, r.a, r.e = it.kind, it.a, it.e
+                    r.kind, r.a, r.e, r.p = it.kind, it.a, it.e, it.p
                     local h = ROW_H[it.kind]
                     r:SetSize(COL_W, h)
                     r:ClearAllPoints()
@@ -302,6 +331,12 @@ do
                         r.text:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
                         r.text:SetPoint("RIGHT", -6, 0)
                         r.text:SetText(it.a.open and it.a.label or ("|cffa0a0a8" .. it.a.label .. "|r"))
+                    elseif it.kind == "part" then
+                        -- a part: a plain line under its addon that opens it (no switch)
+                        r.text:SetFontObject("GameFontHighlightSmall")
+                        r.text:SetPoint("LEFT", 32, 0)
+                        r.text:SetPoint("RIGHT", -6, 0)
+                        r.text:SetText("|cffc8c8d0" .. it.p.label .. "|r")
                     else
                         r.text:SetFontObject("GameFontHighlightSmall")
                         r.text:SetPoint("LEFT", 32, 0)
@@ -332,7 +367,7 @@ do
             if not box then return end
             local a = alpha()
             box:SetBackdropColor(0.05, 0.05, 0.07, a)
-            box:SetBackdropBorderColor(0, 0.78, 1, 0.3 + 0.5 * a)
+            box:SetBackdropBorderColor(0.56, 0.84, 1, 0.3 + 0.5 * a)
             if box.pct then box.pct:SetText(("%d%%"):format(math.floor(a * 100 + 0.5))) end
         end
 
@@ -341,14 +376,16 @@ do
             box = CreateFrame("Frame", "VoidHubDrawer", UIParent, "BackdropTemplate")
             box:SetSize(240, 60)
             box:SetFrameStrata("HIGH")
+            box:SetToplevel(true)   -- opens / clicks in front of other Void windows (2026-11-16)
+            box:HookScript("OnShow", function(self) self:Raise() end)
             box:SetClampedToScreen(true)
             box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = VoidPX() })
             box:SetBackdropColor(0.05, 0.05, 0.07, 0.96)
-            box:SetBackdropBorderColor(0, 0.78, 1, 0.7)
+            box:SetBackdropBorderColor(0.56, 0.84, 1, 0.7)
             box:EnableMouse(true)
             local title = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             title:SetPoint("TOPLEFT", 10, -8)
-            title:SetText("|cff00c7ffVoid addons|r")
+            title:SetText("|cff8fd6ffVoid addons|r")
             local hint = box:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
             hint:SetPoint("TOPRIGHT", -10, -9)
             hint:SetText("click a name to open")   -- short: a one-column drawer is only 240 wide
@@ -370,7 +407,7 @@ do
             s:SetThumbTexture("Interface\\Buttons\\WHITE8X8")
             local th = s:GetThumbTexture()
             th:SetSize(8, 14)
-            th:SetVertexColor(0, 0.78, 1)
+            th:SetVertexColor(0.56, 0.84, 1)
             box.pct = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             box.pct:SetPoint("LEFT", s, "RIGHT", 8, 0)
             s:SetValue(alpha())
@@ -459,6 +496,9 @@ do
                 if button == "LeftButton" then
                     if _G.VoidHubPopup then _G.VoidHubPopup:Hide() end   -- the old icon ring, never again
                     Q.Toggle()
+                elseif button == "RightButton" and _G.VoidHub_Toggle and not IsShiftKeyDown() then
+                    -- the VoidHub window (7), even when an older copy made the button
+                    _G.VoidHub_Toggle()
                 elseif orig then
                     orig(self, button)
                 end
@@ -501,7 +541,7 @@ end
 if _G.__VoidHubLoaded then return end
 _G.__VoidHubLoaded = true
 
-local CYAN_R, CYAN_G, CYAN_B = 0.00, 0.78, 1.00
+local CYAN_R, CYAN_G, CYAN_B = 0.56, 0.84, 1
 local BORDER_TEX = "Interface\\Minimap\\MiniMap-TrackingBorder"
 local hubBtn, popupFrame, infoFrame
 local popupItems = {}
@@ -514,31 +554,33 @@ local popupItems = {}
 -- into the hub for anyone who has them.
 local KNOWN_VOID_ADDONS = {
     { name = "VoidAH",         label = "Auction House",     public = true, desc = "A full Auction House replacement with built-in profession leveling plans and shopping lists." },
-    { name = "VoidAlert",      label = "Alerts",            desc = "Custom on-screen alerts for combat events." },
     { name = "VoidBags",       label = "Bags",              public = true, desc = "Smart bag organizer with auto-categorization, cross-character tracking, and one-click merchant tools." },
     { name = "VoidBars",       label = "Action Bars",       public = true, desc = "Action bars with smart Consumables, Travel and Professions bars, profiles and layout presets." },
-    { name = "VoidBounty",     label = "Bounties",          desc = "WoW Forever world PvP: enemy players nearby, the players who killed you, and writs paid in vendor goods." },
+    { name = "VoidHonor",      label = "PvP Rank",          public = true, desc = "WoW Forever PvP: your rank and this week's Rank Points cap, Field of Honor weeklies, what every battleground gave, and world PvP enemy alerts." },
+    { name = "VoidBounty",     label = "Bounties",          desc = "Now part of VoidHonor (its Bounties part): enemy players nearby, the players who killed you, and writs paid in vendor goods." },
     { name = "VoidCalendar",   label = "Calendar",         public = true, desc = "A Void-themed calendar replacement that shows every event in your own time zone." },
+    { name = "VoidChat",       label = "Chat",              public = true, desc = "A cleaner chat window: tabs you can edit, copy any line, search, see who looted what, and Void addon lines in their own tab." },
+    { name = "VoidCraft",      label = "Crafting",          desc = "Now part of VoidBags: crafting between two players, who offers crafting in Trade chat, and every recipe you know." },
     { name = "VoidCheatSheet", label = "Cheat Sheets",      public = true, desc = "In-game cheat sheets for every Midnight raid, the full Mythic+ pool, and delve bosses, auto-pops on pull." },
+    { name = "VoidDungeon",    label = "Dungeons",          public = true, desc = "WoW Forever dungeon guide inside VoidMap: maps, quests, boss loot, soft reserve, BoE handout and the marking board." },
     { name = "VoidComp",       label = "Comp Tool",         desc = "Group composition planning and balance helper." },
-    { name = "VoidDice",       label = "Dice Roller",       desc = "Standardized loot-roll rolls for raids." },
     { name = "VoidFisher",     label = "Fishing",           desc = "Fishing tracker: catches, their value and the best spots." },
     { name = "VoidFrames",     label = "Party Frames",      public = true, desc = "Clean party and raid frames with click casting built in." },
-    { name = "VoidGather",     label = "Gathering",         public = true, desc = "Every mining, herb, skinning and lumber spot on your map, shared with other players, plus what your gathering is worth per hour." },
+    { name = "VoidGather",     label = "Gathering",         public = true, desc = "Now part of VoidLayer (its Gathering part): every mining, herb, skinning and lumber spot on your map, shared with other players, plus what your gathering is worth per hour." },
     { name = "VoidGear",       label = "Gear Planner",      public = true, desc = "What the top Mythic+ players of your spec wear, your upgrades, and where your crests should go." },
-    { name = "VoidGPS",        label = "GPS",               desc = "Type a place, an NPC, a service or a party member: a route along walked paths, flight paths and zeppelins, through zones." },
-    { name = "VoidLayer",      label = "Layers",            public = true, desc = "WoW Forever: see your layer, hop to another with one click, and rares up on other layers." },
-    { name = "VoidLFG",        label = "Group Finder",      desc = "Enhanced LFG dialog with party history and quality filters." },
-    { name = "VoidMap",        label = "World Map",         desc = "The world map in a Void window: same navigation, filters and pins, your quests beside it." },
+    { name = "VoidGPS",        label = "GPS",               public = true, desc = "Now part of VoidMap (its GPS part): type where you want to go, a route along walked paths, flight paths and zeppelins, through zones." },
+    { name = "VoidLayer",      label = "Layers, gathering & treasures", public = true, desc = "Layers (WoW Forever): your layer and one-click hops. Gathering: herb, ore and skinning spots, shared. Treasures & camps: rares and treasures up right now. Use only the parts you want." },
+    { name = "VoidLFG",        label = "Group Finder",      public = true, desc = "WoW Forever: every player looking for a group in one list: LFG chat and the Group Finder together, with where each player is and groups in every language." },
+    { name = "VoidMap",        label = "World Map",         public = true, desc = "The world map in a window of its own with your quests beside it, plus a dungeon guide: boss tips for your role, loot and Mythic+ on retail; maps, quests and loot on WoW Forever." },
     { name = "VoidPlates",     label = "Nameplates",        public = true, desc = "Clean, readable enemy nameplates: who is casting, what to kick and who it is aimed at." },
-    { name = "VoidProf",       label = "Professions",       public = true, desc = "What to spend profession knowledge on, this week's knowledge sources, and the cheapest way to level from what your characters have." },
+    { name = "VoidProf",       label = "Professions",       public = true, desc = "Now part of VoidBags (its Professions part): what to spend profession knowledge on, this week's knowledge sources, and the cheapest way to level." },
     { name = "VoidPug",        label = "Pug Tracker",       public = true, desc = "Track pug raid lockouts automatically, never lose contact with a good pug leader." },
-    { name = "VoidQuest",      label = "Quests",            desc = "Quest helper with proximity sort and step-by-step guides." },
+    { name = "VoidQuest",      label = "Quests",            public = true, desc = "Now part of VoidMap (its Quest guide part): your campaign, your zone, and the quest nearest to you, on retail and WoW Forever." },
     { name = "VoidRaidTools",  label = "Raid Tools",        public = true, desc = "A complement to DBM and BigWigs that handles the parts they leave to you: kick rotation, tank swaps, boss helpers." },
     { name = "VoidRaidToolsReader", label = "VRT Reader",   public = true, desc = "The required companion to VoidRaidTools. Records boss events so its alerts know what really happens in each fight." },
     { name = "VoidScout",      label = "Scout",             public = true, desc = "Behavior-aware player and group scoring for the Premade Groups finder." },
     { name = "VoidSequencer",  label = "Sequencer",         public = true, desc = "One-button rotations and recommended talent builds for every spec, with a single-target / AoE switch." },
-    { name = "VoidSweep",      label = "Map Radar",         public = true, desc = "Live map radar: rares, world bosses, treasures and lore that are up right now." },
+    { name = "VoidSweep",      label = "Map Radar",         public = true, desc = "Now part of VoidLayer (its Treasures & camps part): rares, world bosses, treasures and lore that are up right now." },
     { name = "VoidTank",       label = "Tank Tools",        desc = "Tank-swap alerts and threat tracking." },
     { name = "VoidUI",         label = "UI Overhaul",       desc = "Full UI replacement with class-themed accents." },
 }
@@ -559,7 +601,8 @@ local function DiscoverVoidButtons()
             and btn.GetObjectType and btn:GetObjectType() == "Button" then
             table.insert(found, { name = info.label, fullName = info.name, button = btn })
         elseif type(VoidHubLaunchers[info.name]) == "table" then
-            table.insert(found, { name = info.label, fullName = info.name, launcher = VoidHubLaunchers[info.name] })
+            local L = VoidHubLaunchers[info.name]
+            table.insert(found, { name = (type(L.label) == "string" and L.label) or info.label, fullName = info.name, launcher = L })
         end
     end
     return found
@@ -701,7 +744,7 @@ local function RefreshPopup()
             item:SetScript("OnEnter", function(self)
                 self.hl:Show()
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(("|cff00c7ff%s|r"):format(self._fullName or self._name or "?"))
+                GameTooltip:SetText(("|cff8fd6ff%s|r"):format(self._fullName or self._name or "?"))
                 GameTooltip:AddLine("Click to open", 1, 1, 1)
                 GameTooltip:Show()
             end)
@@ -755,6 +798,8 @@ local function BuildInfoFrame()
     infoFrame:SetSize(440, 540)
     infoFrame:SetPoint("CENTER")
     infoFrame:SetFrameStrata("HIGH")
+    infoFrame:SetToplevel(true)
+    infoFrame:HookScript("OnShow", function(self) self:Raise() end)
     infoFrame:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
@@ -777,7 +822,44 @@ local function BuildInfoFrame()
         VoidHubCharDB = VoidHubCharDB or {}
         if p then VoidHubCharDB.infoPos = { p, rp, math.floor(x + 0.5), math.floor(y + 0.5) } end
     end)
+    -- Ctrl + Alt + mouse wheel resizes it (12-27, the user: every piece of every addon can be scaled). Inline for the same
+    -- reason: it takes the wheel only while Ctrl and Alt are both held (the plain wheel stays the camera's / the list's);
+    -- the size is kept with its spot (VoidHubCharDB.infoScale)
+    local isc = VoidHubCharDB and tonumber(VoidHubCharDB.infoScale)
+    if isc then infoFrame:SetScale(isc) end
+    infoFrame:SetScript("OnMouseWheel", function(self, d)
+        if not (IsControlKeyDown() and IsAltKeyDown()) then return end
+        local old = self:GetScale()
+        local new = math.max(0.5, math.min(2, math.floor((old + d * 0.05) * 100 + 0.5) / 100))
+        if math.abs(new - old) < 0.001 then return end
+        local cx, cy = self:GetCenter()
+        local es = self:GetEffectiveScale()
+        self:SetScale(new)
+        if cx and cy then
+            -- the middle it was given is kept while the game's screen-edge push is all that moved it (as VoidMove)
+            local px, py = cx * es, cy * es
+            local w = self.voidMoveWant
+            if w and math.abs(w.gx - px) < 1 and math.abs(w.gy - py) < 1 then px, py = w.x, w.y end
+            local es2 = self:GetEffectiveScale()
+            self:ClearAllPoints()
+            self:SetPoint("CENTER", UIParent, "BOTTOMLEFT", px / es2, py / es2)
+            local nx, ny = self:GetCenter()
+            self.voidMoveWant = nx and { x = px, y = py, gx = nx * es2, gy = ny * es2 } or nil
+        end
+        local p, _, rp, x, y = self:GetPoint(1)
+        VoidHubCharDB = VoidHubCharDB or {}
+        if p then VoidHubCharDB.infoPos = { p, rp, math.floor(x + 0.5), math.floor(y + 0.5) } end
+        VoidHubCharDB.infoScale = new ~= 1 and new or nil
+    end)
+    infoFrame:EnableMouseWheel(false)   -- (setting the script turned it on)
+    local infoWheel = CreateFrame("Frame")
+    infoWheel:RegisterEvent("MODIFIER_STATE_CHANGED")
+    infoWheel:SetScript("OnEvent", function()
+        local both = IsControlKeyDown() and IsAltKeyDown()
+        if both ~= infoFrame:IsMouseWheelEnabled() then infoFrame:EnableMouseWheel(both and infoFrame:IsVisible() or false) end
+    end)
     infoFrame:SetScript("OnShow", function(self)
+        self:EnableMouseWheel(IsControlKeyDown() and IsAltKeyDown())   -- (Ctrl + Alt already held as it opens; Codex Sol)
         local p = VoidHubCharDB and VoidHubCharDB.infoPos
         if type(p) == "table" and type(p[1]) == "string" then
             self:ClearAllPoints()
@@ -789,7 +871,7 @@ local function BuildInfoFrame()
     -- Title
     local title = infoFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOP", 0, -10)
-    title:SetText("|cff00c7ffVoid Addons|r")
+    title:SetText("|cff8fd6ffVoid Addons|r")
 
     -- Close button
     local close = CreateFrame("Button", nil, infoFrame, "UIPanelCloseButton")
@@ -830,7 +912,7 @@ local function BuildInfoFrame()
                 local list = byChar[key]
                 table.sort(list)
                 local sub = root:CreateButton(key)
-                sub:CreateButton(("|cff00c7ffAll Void addons (%d)|r"):format(#list), function()
+                sub:CreateButton(("|cff8fd6ffAll Void addons (%d)|r"):format(#list), function()
                     for _, addon in ipairs(list) do reg[addon].copyFrom(key) end
                     ReloadUI()
                 end)
@@ -857,7 +939,7 @@ local function BuildInfoFrame()
     -- Scrollable list of addons
     local scroll = CreateFrame("ScrollFrame", nil, infoFrame, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 14, -62)
-    scroll:SetPoint("BOTTOMRIGHT", -30, 14)
+    scroll:SetPoint("BOTTOMRIGHT", -30, 26)   -- (clear of the footer line under it: they touched, seen live 12-27)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(390, 1)
     scroll:SetScrollChild(content)
@@ -874,7 +956,7 @@ local function BuildInfoFrame()
 
         local nameFs = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         nameFs:SetPoint("TOPLEFT", 4, -2)
-        nameFs:SetText(("|cff00c7ff%s|r  |cff%s%s|r"):format(
+        nameFs:SetText(("|cff8fd6ff%s|r  |cff%s%s|r"):format(
             info.name,
             installed and "66ff66" or "888888",
             installed and "[installed]" or "[not installed]"
@@ -887,12 +969,15 @@ local function BuildInfoFrame()
 
         local descFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         descFs:SetPoint("TOPLEFT", 4, -32)
-        descFs:SetPoint("RIGHT", -4, 0)
+        descFs:SetWidth(382)   -- a fixed width, so its height is known now (two anchors size it only at layout)
         descFs:SetJustifyH("LEFT")
         descFs:SetText(info.desc)
         descFs:SetTextColor(0.65, 0.65, 0.7)
+        -- each row as tall as its text: a three-line description ran into the next row (live 12-14, VoidHonor)
+        local rowH = math.max(52, 32 + math.ceil(descFs:GetStringHeight() or 0) + 2)
+        row:SetHeight(rowH)
 
-        yOff = yOff + 56
+        yOff = yOff + rowH + 4
       end
     end
     content:SetHeight(yOff)
@@ -936,14 +1021,25 @@ local function CreateHubButton()
     border:SetTexture(BORDER_TEX)
 
     hubBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    -- Right-click = the VoidHub window (Libs\VoidHub, in every Void addon since 2026-11-25); Shift+right-click = the
+    -- older panel (all Void addons + copy settings from another character). A copy without the window: the panel.
     hubBtn:SetScript("OnClick", function(_, button)
-        if button == "RightButton" then ToggleInfo() else TogglePopup() end
+        if button == "RightButton" then
+            if _G.VoidHub_Toggle and not IsShiftKeyDown() then _G.VoidHub_Toggle() else ToggleInfo() end
+        else
+            TogglePopup()
+        end
     end)
     hubBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText("|cff00c7ffVoidHub|r")
+        GameTooltip:SetText("|cff8fd6ffVoidHub|r")
         GameTooltip:AddLine("Left-click: open Void addons", 1, 1, 1)
-        GameTooltip:AddLine("Right-click: all Void addons, copy settings from another character", 1, 1, 1)
+        if _G.VoidHub_Toggle then
+            GameTooltip:AddLine("Right-click: the VoidHub window (every Void addon in one place)", 1, 1, 1)
+            GameTooltip:AddLine("Shift + right-click: copy settings from another character", 1, 1, 1)
+        else
+            GameTooltip:AddLine("Right-click: all Void addons, copy settings from another character", 1, 1, 1)
+        end
         GameTooltip:AddLine("Drag: reposition", 0.7, 0.7, 0.7)
         local buttons = DiscoverVoidButtons()
         if #buttons > 0 then
@@ -1022,18 +1118,21 @@ SlashCmdList["VOIDHUB"] = function(msg)
         VoidHubCharDB.showSatellites = not VoidHubCharDB.showSatellites
         if VoidHubCharDB.showSatellites then
             ShowSatellites()
-            print("|cff00c7ff[VoidHub]|r Individual minimap icons |cff66ff66shown|r.")
+            print("|cff8fd6ff[VoidHub]|r Individual minimap icons |cff66ff66shown|r.")
         else
             HideSatellites()
-            print("|cff00c7ff[VoidHub]|r Individual minimap icons |cffff9933hidden|r — use the hub.")
+            print("|cff8fd6ff[VoidHub]|r Individual minimap icons |cffff9933hidden|r — use the hub.")
         end
     elseif msg == "info" or msg == "i" then
         ToggleInfo()
+    elseif msg == "" and _G.VoidHub_Toggle then
+        _G.VoidHub_Toggle()   -- the VoidHub window
     elseif msg == "" or msg == "help" then
-        print("|cff00c7ff[VoidHub]|r Commands:")
-        print("  |cff00c7ff/vhub|r — show this help")
-        print("  |cff00c7ff/vhub satellites|r — toggle individual minimap icons")
-        print("  |cff00c7ff/vhub info|r — open the Void Addons info panel")
+        print("|cff8fd6ff[VoidHub]|r Commands:")
+        print("  |cff8fd6ff/vhub|r — open the VoidHub window (every Void addon in one place)")
+        print("  |cff8fd6ff/vhub help|r — show this help")
+        print("  |cff8fd6ff/vhub satellites|r — toggle individual minimap icons")
+        print("  |cff8fd6ff/vhub info|r — open the Void Addons info panel")
     end
 end
 
