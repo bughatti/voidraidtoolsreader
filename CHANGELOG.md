@@ -1,5 +1,9 @@
 # VoidRaidToolsReader Changelog
 
+## [1.1.0] — 2027-01-01
+
+- **One look everywhere:** the consent dialog has the rounded navy Void look now.
+
 ## [1.0.20] — 2026-12-30
 
 - **Resize any Void box: hold Ctrl + Alt and roll the mouse wheel over it.** It keeps its size and its spot after a reload; the plain wheel stays the camera's.

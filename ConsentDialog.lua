@@ -48,16 +48,11 @@ end
 local dlg
 local function BuildDialog()
     if dlg then return dlg end
-    local f = CreateFrame("Frame", "VRTReader_ConsentDialog", UIParent, "BackdropTemplate")
+    local K = ns.Kit
+    local f = CreateFrame("Frame", "VRTReader_ConsentDialog", UIParent)
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:SetSize(620, 560)
     f:SetPoint("CENTER")
-    f:SetBackdrop({
-        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true, tileSize = 32, edgeSize = 32,
-        insets = { left = 11, right = 12, top = 12, bottom = 11 },
-    })
     f:EnableMouse(true)
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
@@ -65,9 +60,8 @@ local function BuildDialog()
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     ns.Move(f, { db = function() return VoidRaidToolsReaderDB end, key = "consent" })   -- drag + kept after a restart (VoidMove.lua)
 
-    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOP", 0, -16)
-    title:SetText("|cff00c7ffVoidRaidTools Reader|r — what gets uploaded")
+    -- the Void look (2027-01-01): the kit's window (title bar, close cross, rim)
+    K.Window(f, { title = "VoidRaidTools Reader — what gets uploaded" })
 
     local body = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     body:SetPoint("TOPLEFT", 22, -50)
@@ -103,8 +97,11 @@ local function BuildDialog()
     url_label:SetPoint("TOPLEFT", 22, -394)
     url_label:SetText("|cffffd700Download (Ctrl+C to copy):|r")
 
-    local url_box = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    local url_box = CreateFrame("EditBox", nil, f)
     url_box:SetSize(540, 24)
+    url_box:SetFontObject("GameFontHighlightSmall")
+    url_box:SetTextInsets(6, 6, 0, 0)
+    K.Field(url_box, 6)
     url_box:SetPoint("TOPLEFT", 30, -414)
     url_box:SetAutoFocus(false)
     url_box:SetText(UPLOADER_URL)
@@ -120,25 +117,21 @@ local function BuildDialog()
         self:HighlightText()
     end)
 
-    local btn_allow = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    btn_allow:SetSize(170, 26)
-    btn_allow:SetPoint("BOTTOMLEFT", 22, 18)
-    btn_allow:SetText("Allow uploads")
-    btn_allow:SetScript("OnClick", function()
+    local btn_allow = K.Button(f, "Allow uploads", 170, function()
         writeConsent("allowed")
         print("|cff00c7ff[VRT Reader]|r uploads ENABLED. Toggle anytime with |cffffd700/vrtr|r.")
         f:Hide()
     end)
+    btn_allow:SetHeight(26)
+    btn_allow:SetPoint("BOTTOMLEFT", 22, 18)
 
-    local btn_local = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    btn_local:SetSize(170, 26)
-    btn_local:SetPoint("BOTTOM", 0, 18)
-    btn_local:SetText("Local-only (no upload)")
-    btn_local:SetScript("OnClick", function()
+    local btn_local = K.Button(f, "Local-only (no upload)", 170, function()
         writeConsent("local")
         print("|cff00c7ff[VRT Reader]|r local-only mode. Recordings stay on your PC. Toggle with |cffffd700/vrtr|r.")
         f:Hide()
     end)
+    btn_local:SetHeight(26)
+    btn_local:SetPoint("BOTTOM", 0, 18)
 
     -- "Delete + go local" — flips to local-only AND queues a server-side
     -- deletion request via the shared opt_out_requested SavedVariables
@@ -146,11 +139,7 @@ local function BuildDialog()
     -- /api/opt-out. Reader is the silent recorder companion to VRT, and
     -- the uploader uses VoidScoutDB for both opt-out queue + Reader
     -- session queue (single uploader for the suite).
-    local btn_delete = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    btn_delete:SetSize(170, 26)
-    btn_delete:SetPoint("BOTTOMRIGHT", -22, 18)
-    btn_delete:SetText("Delete + go local")
-    btn_delete:SetScript("OnClick", function()
+    local btn_delete = K.Button(f, "Delete + go local", 170, function()
         VoidScoutDB = VoidScoutDB or {}
         writeConsent("local")
         local name  = UnitName("player") or ""
@@ -173,9 +162,8 @@ local function BuildDialog()
             name, realm, region:upper()))
         f:Hide()
     end)
-
-    local btn_close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    btn_close:SetPoint("TOPRIGHT", -4, -4)
+    btn_delete:SetHeight(26)
+    btn_delete:SetPoint("BOTTOMRIGHT", -22, 18)
 
     f:Hide()
     dlg = f

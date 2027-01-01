@@ -193,7 +193,7 @@ local function BindBuild(host)
             box:SetSize(CELL_W, CELL_H)
             box:SetPoint("TOPLEFT", 16 + LABEL_W + (c - 1) * (CELL_W + 8), y)
             box:SetAutoFocus(false); box:SetFontObject("GameFontHighlightSmall"); box:SetTextInsets(6, 6, 0, 0)
-            K.Box(box, K.FIELD, K.EDGE)
+            K.Field(box)
             box.key = m.id .. btn.id
             box:SetScript("OnEnterPressed", commit)
             box:SetScript("OnEscapePressed", function(s) s:ClearFocus(); BindRender() end)

@@ -80,67 +80,78 @@ end
 -- The public Void addons (CurseForge's list: tools/cmd/upload-curseforge). games: f = Forever, r = retail.
 -- Group = the VoidHub drawer's groups. Private addons are never listed.
 ----------------------------------------------------------------------
-local GROUPS = { "Questing and travel", "Gear and gold", "Professions", "Combat", "Dungeons and raids", "PvP and groups", "Other" }
+-- one category per grouping (the six decided 2026-12-20; the user 12-26: "put like things together"):
+-- VoidMap, VoidLayer, VoidBags, VoidBars, VoidHonor, VoidScout (12-31: VoidScout is group 6; RaidTools, Reader and Chat sit
+-- there too until they get a grouping of their own; Cheat sheets are part of VoidMap)
+local GROUPS = { "Questing and travel", "Layers and gathering", "Bags, gold and professions", "Combat", "PvP", "Groups and raids" }
 local ADDONS = {
+    { name = "VoidMap",        label = "Map & quests",  group = 1, games = "fr", cf = 1789971, icon = "Interface\\Icons\\INV_Misc_Map02",
+      desc = "The world map, the quest guide, the GPS and the dungeon guide in one addon (VoidMap 0.5). Each is a tab of its window; turn parts on or off on its Home tab." },
     -- part of VoidMap from VoidQuest 1.0 (the stub; hostFrom)
     { name = "VoidQuest",      label = "Quests",        group = 1, games = "fr", cf = 1786400, addon = "VoidMap", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_Book_08",
       desc = "Quest helper: what you can do now, a quest book of every quest, where each one starts and what it needs first. Part of VoidMap." },
     -- part of VoidMap from VoidGPS 2.0 (the stub; hostFrom): its state, version and switch are VoidMap's then
     { name = "VoidGPS",        label = "GPS",           group = 1, games = "fr", cf = 1789975, addon = "VoidMap", hostFrom = 2, icon = "Interface\\Icons\\INV_Misc_Map_01",
       desc = "Type a place, an NPC or a service: a route along roads, flight paths, boats and zeppelins. Part of VoidMap." },
-    { name = "VoidMap",        label = "World map",     group = 1, games = "fr", cf = 1789971, icon = "Interface\\Icons\\INV_Misc_Map02",
-      desc = "The world map, the quest guide, the GPS and the dungeon guide in one addon (VoidMap 0.5). Each is a tab of its window; turn parts on or off on its Home tab." },
-    { name = "VoidLayer",      label = "Layers",        group = 1, games = "fr", cf = 1794524, icon = "Interface\\Icons\\Spell_Arcane_PortalDalaran",
+    { name = "VoidLayer",      label = "Layers",        group = 2, games = "fr", cf = 1794524, icon = "Interface\\Icons\\Spell_Arcane_PortalDalaran",
       desc = "Layer hop and finder (WoW Forever), gathering nodes and treasures in one addon (VoidLayer 0.7). Turn each part on or off on its Parts page." },
     -- part of VoidLayer from VoidSweep 1.0 (the stub; hostFrom): its state, version and switch are VoidLayer's then (12-30)
-    { name = "VoidSweep",      label = "Map radar",     group = 1, games = "fr", cf = 1731000, addon = "VoidLayer", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
+    { name = "VoidSweep",      label = "Map radar",     group = 2, games = "fr", cf = 1731000, addon = "VoidLayer", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
       desc = "Rares, chests and campfires around you, seen by you and every Void player. Part of VoidLayer." },
-    { name = "VoidGear",       label = "Gear",          group = 2, games = "fr", cf = 1774945, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\INV_Chest_Plate16",
-      desc = "Your upgrades and where to get them." },
-    { name = "VoidBags",       label = "Bags",          group = 2, games = "fr", cf = 1545029, icon = "Interface\\Icons\\INV_Misc_Bag_08",
-      desc = "Bags that sort themselves, gold per hour, sell junk and repair in one click." },
-    { name = "VoidAH",         label = "Auction House", group = 2, games = "fr", cf = 1545033, icon = "Interface\\Icons\\INV_Misc_Coin_01",
-      desc = "A full Auction House: sell fast or for the best price, and warnings for bait listings." },
-    { name = "VoidProf",       label = "Professions",   group = 3, games = "fr", cf = 1782704, icon = "Interface\\Icons\\Trade_BlackSmithing",
-      desc = "The cheapest way to level a profession, from what your characters already have." },
-    -- not on CurseForge yet (cf = nil): listed only where it's installed
-    { name = "VoidCraft",      label = "Crafting",      group = 3, games = "f",  cf = nil, icon = "Interface\\Icons\\Trade_Engraving",
-      desc = "Crafting between two players: who offers crafting in Trade chat, and every recipe you know." },
+    { name = "VoidBags",       label = "Bags",          group = 3, games = "fr", cf = 1545029, icon = "Interface\\Icons\\INV_Misc_Bag_08",
+      desc = "Bags, the Auction House, professions and crafting in one addon (VoidBags 1.11). Turn each part on or off in its settings." },
+    -- part of VoidBags from VoidAH 2.0 / VoidProf 2.0 / VoidCraft 1.0 (the stubs; hostFrom): their state, version and switch
+    -- are VoidBags' then (12-31: the bags grouping had shipped without these, so the hub still showed the stubs)
+    { name = "VoidAH",         label = "Auction House", group = 3, games = "fr", cf = 1545033, addon = "VoidBags", hostFrom = 2, icon = "Interface\\Icons\\INV_Misc_Coin_01",
+      desc = "A full Auction House: sell fast or for the best price, and warnings for bait listings. Part of VoidBags." },
+    { name = "VoidProf",       label = "Professions",   group = 3, games = "fr", cf = 1782704, addon = "VoidBags", hostFrom = 2, icon = "Interface\\Icons\\Trade_BlackSmithing",
+      desc = "The cheapest way to level a profession, from what your characters already have. Part of VoidBags." },
+    -- never on CurseForge (cf = nil): listed only where it's installed
+    { name = "VoidCraft",      label = "Crafting",      group = 3, games = "f",  cf = nil, addon = "VoidBags", hostFrom = 1, icon = "Interface\\Icons\\Trade_Engraving",
+      desc = "Crafting between two players: who offers crafting in Trade chat, and every recipe you know. Part of VoidBags." },
     -- part of VoidLayer from VoidGather 1.0 (the stub; hostFrom), 12-30
-    { name = "VoidGather",     label = "Gathering",     group = 3, games = "fr", cf = 1730949, addon = "VoidLayer", hostFrom = 1, icon = "Interface\\Icons\\Trade_Herbalism",
+    { name = "VoidGather",     label = "Gathering",     group = 2, games = "fr", cf = 1730949, addon = "VoidLayer", hostFrom = 1, icon = "Interface\\Icons\\Trade_Herbalism",
       desc = "Every ore, herb and skinning spot on your map, shared between players. Part of VoidLayer." },
     { name = "VoidBars",       label = "Bars & combat", group = 4, games = "fr", cf = 1773764, icon = "Interface\\Icons\\INV_Misc_Gear_01",
       desc = "Action bars, party & raid frames, nameplates, a one-button rotation and gear in one addon (VoidBars 2.0). Turn each part on or off on its Home page." },
-    { name = "VoidSequencer",  label = "Sequencer",     group = 4, games = "fr", cf = 1773743, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Ability_Rogue_Sprint",
+    { name = "VoidGear",       label = "Gear",          group = 4, games = "fr", cf = 1774945, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\INV_Chest_Plate16",
+      desc = "Your upgrades and where to get them." },
+    { name = "VoidSequencer",  label = "Rotation key",  group = 4, games = "fr", cf = 1773743, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Ability_Rogue_Sprint",
       desc = "One-button rotations for every spec." },
     { name = "VoidPlates",     label = "Nameplates",    group = 4, games = "fr", cf = 1766749, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Ability_Hunter_MarkedForDeath",
       desc = "Clean nameplates: who is casting, what to kick." },
-    { name = "VoidFrames",     label = "Party frames",  group = 4, games = "fr", cf = 1770185, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing",
+    { name = "VoidFrames",     label = "Party & raid frames",  group = 4, games = "fr", cf = 1770185, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing",
       desc = "Party and raid frames with click casting built in." },
     -- addon: the tab is part of that addon (12-02: the dungeon guide moved into VoidMap 0.4.0); its pages and quick
     -- switches keep the name "VoidDungeon", whether it's installed / on and the version are VoidMap's
-    { name = "VoidDungeon",    label = "Dungeons",      group = 5, games = "f",  cf = 1789971, addon = "VoidMap", icon = "Interface\\Icons\\INV_Misc_Key_10",
+    { name = "VoidDungeon",    label = "Dungeons",      group = 1, games = "f",  cf = 1789971, addon = "VoidMap", icon = "Interface\\Icons\\INV_Misc_Key_10",
       desc = "Every dungeon: maps, quests, boss loot and where the entrance is. Part of VoidMap." },
-    { name = "VoidCheatSheet", label = "Cheat sheets",  group = 5, games = "r",  cf = 1512422, icon = "Interface\\Icons\\INV_Scroll_03",
-      desc = "Cheat sheets for every raid and Mythic+ dungeon, popping up on pull." },
-    { name = "VoidRaidTools",  label = "Raid tools",    group = 5, games = "r",  cf = 1570320, icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
-      desc = "Kick rotations, tank swaps and boss helpers." },
-    { name = "VoidRaidToolsReader", label = "VRT reader", group = 5, games = "r", cf = 1570328, icon = "Interface\\Icons\\INV_Scroll_05",
-      desc = "Records boss events so Raid tools' alerts know what really happens." },
-    { name = "VoidPug",        label = "Pug tracker",   group = 5, games = "r",  cf = 1544051, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
-      desc = "Pug raid lockouts, and never lose a good pug leader." },
+    -- part of VoidMap from VoidCheatSheet 3.0 (the stub; hostFrom), 12-31
+    { name = "VoidCheatSheet", label = "Cheat sheets",  group = 1, games = "r",  cf = 1512422, addon = "VoidMap", hostFrom = 3, icon = "Interface\\Icons\\INV_Scroll_03",
+      desc = "Cheat sheets for every raid and Mythic+ dungeon, popping up on pull. Part of VoidMap." },
     -- not on CurseForge yet (cf = nil): listed only where it's installed
-    { name = "VoidHonor",      label = "PvP rank",      group = 6, games = "f",  cf = 1835587,    icon = "Interface\\Icons\\INV_BannerPVP_02",
+    { name = "VoidHonor",      label = "PvP rank",      group = 5, games = "f",  cf = 1835587,    icon = "Interface\\Icons\\INV_BannerPVP_02",
       desc = "Your PvP rank, this week's Rank Points cap, the Field of Honor weeklies, what every battleground really gave, and world PvP: enemies nearby, who killed you, sightings shared with your side." },
     -- foldedInto: moved into that addon (11-27); its tab hides while that one is running
-    { name = "VoidBounty",     label = "Bounties",      group = 6, games = "f",  cf = 1798589, foldedInto = "VoidHonor", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
+    { name = "VoidBounty",     label = "Bounties",      group = 5, games = "f",  cf = 1798589, foldedInto = "VoidHonor", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
       desc = "World PvP: enemy players nearby, who killed you, and bounty writs." },
     { name = "VoidScout",      label = "Scout",         group = 6, games = "fr", cf = 1586298, icon = "Interface\\Icons\\INV_Misc_Spyglass_02",
-      desc = "Player and group scores for the group finder." },
-    { name = "VoidChat",       label = "Chat",          group = 7, games = "fr", cf = 1814123, icon = "Interface\\Icons\\INV_Letter_15",
+      desc = "Player and group scores, the LFG board (WoW Forever), the Void calendar and pug raids in one addon (VoidScout 0.38). Turn each part on or off with Parts... in the Void minimap panel." },
+    -- part of VoidScout from VoidLFG 1.0 (the stub; hostFrom), 12-31
+    { name = "VoidLFG",        label = "Group finder",  group = 6, games = "f",  cf = 1870933, addon = "VoidScout", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
+      desc = "Every LFG post and Group Finder listing on one board, with where each player is. Part of VoidScout." },
+    -- part of VoidScout from VoidCalendar 1.0 (the stub; hostFrom), 12-31
+    { name = "VoidCalendar",   label = "Calendar",      group = 6, games = "fr", cf = 1553454, addon = "VoidScout", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_PocketWatch_01",
+      desc = "A calendar that shows every event in your own time zone. Part of VoidScout." },
+    -- part of VoidScout from VoidPug 1.0 (the stub; hostFrom): its state, version and switch are VoidScout's then (12-31)
+    { name = "VoidPug",        label = "Pug tracker",   group = 6, games = "fr", cf = 1544051, addon = "VoidScout", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
+      desc = "Pug raid lockouts, and never lose a good pug leader. Part of VoidScout." },
+    { name = "VoidChat",       label = "Chat",          group = 6, games = "fr", cf = 1814123, icon = "Interface\\Icons\\INV_Letter_15",
       desc = "Chat, cleaned up." },
-    { name = "VoidCalendar",   label = "Calendar",      group = 7, games = "fr", cf = 1553454, icon = "Interface\\Icons\\INV_Misc_PocketWatch_01",
-      desc = "A calendar that shows every event in your own time zone." },
+    { name = "VoidRaidTools",  label = "Raid tools",    group = 6, games = "r",  cf = 1570320, icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
+      desc = "Kick rotations, tank swaps and boss helpers." },
+    { name = "VoidRaidToolsReader", label = "VRT reader", group = 6, games = "r", cf = 1570328, icon = "Interface\\Icons\\INV_Scroll_05",
+      desc = "Records boss events so Raid tools' alerts know what really happens." },
 }
 
 local function forThisGame(a) return a.games:find(FOREVER and "f" or "r", 1, true) ~= nil end
@@ -193,7 +204,7 @@ local function DB() VoidHubCharDB = VoidHubCharDB or {}; VoidHubCharDB.win = Voi
 local Render   -- forward
 
 local function Build()
-    local f = CreateFrame("Frame", "VoidHubWindowFrame", UIParent, "BackdropTemplate")
+    local f = CreateFrame("Frame", "VoidHubWindowFrame", UIParent)
     f:SetSize(W, H)
     f:SetFrameStrata("HIGH")
     f:SetClampedToScreen(true)
@@ -251,21 +262,11 @@ local function Build()
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     f.title:SetPoint("TOPLEFT", 12, -10)
     f.title:SetText("|cff8fd6ffVoid|rHub  |cff8c8c9e" .. GAME .. "|r")
-    -- close: a drawn cross centred in its box (the user: the "x" letter "not proportional to the box its in")
-    local close = Button(f, "", 22, function() f:Hide() end)
+    -- close: the kit's cross (a drawn cross centred in its box; the user: the "x" letter "not proportional to the box its in")
+    local close = K.Close(f, function() f:Hide() end)
+    close:SetSize(22, 22)
+    close:ClearAllPoints()
     close:SetPoint("TOPRIGHT", -8, -8)
-    close.lines = {}
-    for i, deg in ipairs({ 45, -45 }) do
-        local l = close:CreateTexture(nil, "OVERLAY")
-        l:SetTexture("Interface\\Buttons\\WHITE8X8")
-        l:SetSize(13, 2)   -- whole pixels: sharp lines
-        l:SetPoint("CENTER")
-        l:SetRotation(math.rad(deg))
-        l:SetVertexColor(0.85, 0.85, 0.9)
-        close.lines[i] = l
-    end
-    close:HookScript("OnEnter", function(s) for _, l in ipairs(s.lines) do l:SetVertexColor(1, 1, 1) end end)
-    close:HookScript("OnLeave", function(s) for _, l in ipairs(s.lines) do l:SetVertexColor(0.85, 0.85, 0.9) end end)
     f.swap = Button(f, "Swap tab rows", 110, function()
         DB().swap = not DB().swap
         Render()
@@ -279,13 +280,36 @@ local function Build()
         GameTooltip:Show()
     end)
     f.swap:SetScript("OnLeave", function(s) K.Recolor(s, nil, { A[1], A[2], A[3], 0.55 }); GameTooltip:Hide() end)
+    -- the minimap button on or off (12-31: a player wanted it gone; Alt + click hides it, this brings it back)
+    f.mmb = Button(f, "Minimap button", 136, function()
+        if _G.VoidHub_SetButtonShown and _G.VoidHub_ButtonShown then
+            _G.VoidHub_SetButtonShown(not _G.VoidHub_ButtonShown())
+        end
+        if f.mmb.sync then f.mmb.sync() end
+    end)
+    f.mmb:SetPoint("RIGHT", f.swap, "LEFT", -6, 0)
+    f.mmb.sync = function()
+        local on = not _G.VoidHub_ButtonShown or _G.VoidHub_ButtonShown()
+        if f.mmb.text and f.mmb.text.SetText then f.mmb.text:SetText(on and "Hide minimap button" or "Show minimap button") end
+    end
+    f.mmb:SetScript("OnEnter", function(s)
+        K.Recolor(s, nil, { A[1], A[2], A[3], 1 })
+        GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("The VoidHub button on the minimap")
+        GameTooltip:AddLine("Hide it or bring it back (this character). Alt + click on the button hides it too; /vhub opens this window.", 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    f.mmb:SetScript("OnLeave", function(s) K.Recolor(s, nil, { A[1], A[2], A[3], 0.55 }); GameTooltip:Hide() end)
 
     f.groupTabs, f.addonTabs = {}, {}
-    f.content = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    f.content = CreateFrame("Frame", nil, f)
     Backdrop(f.content, K.PANEL, K.EDGE, 10)
     f.pieces = {}   -- content pieces, rebuilt per render
     f:Hide()
-    f:SetScript("OnShow", function() Render() end)
+    f:SetScript("OnShow", function()
+        if f.mmb and f.mmb.sync then f.mmb.sync() end   -- (the Minimap button switch says what a click does now)
+        Render()
+    end)
     -- an addon turned on / off elsewhere (the game's AddOns list) shows when you come back
     f:RegisterEvent("ADDON_LOADED")
     f:SetScript("OnEvent", function(s) if s:IsShown() then Render() end end)
@@ -342,9 +366,12 @@ end
 local copyBox
 local function ShowLink(a)
     if not copyBox then
-        copyBox = CreateFrame("EditBox", nil, win, "InputBoxTemplate")
+        copyBox = CreateFrame("EditBox", nil, win)
         copyBox:SetAutoFocus(false)
         copyBox:SetSize(340, 22)
+        copyBox:SetFontObject("GameFontHighlightSmall")
+        copyBox:SetTextInsets(8, 8, 0, 0)
+        K.Field(copyBox, 6)   -- the kit's field (2027-01-01)
         copyBox:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
         copyBox:SetScript("OnTextChanged", function(s, user) if user then s:SetText(s.url or "") ; s:HighlightText() end end)
     end
@@ -369,7 +396,7 @@ local function MissingPage(c, a)
     desc:SetPoint("BOTTOMLEFT", get, "TOPLEFT", 0, 10)
     desc:SetWidth(W - 80); desc:SetJustifyH("LEFT"); desc:SetText(a.desc)
     local shot = reuse("shot", function()
-        local f = CreateFrame("Frame", nil, c, "BackdropTemplate")
+        local f = CreateFrame("Frame", nil, c)
         Backdrop(f, K.FIELD, K.EDGE)
         return f
     end)
@@ -434,13 +461,30 @@ local function HavePage(c, a, st)
     local found
     for _, s in ipairs(secs) do if s.key == cur then found = s end end
     found = found or secs[1]
-    local x = 8
+    local x, row = 8, {}
     for _, s in ipairs(secs) do
         local t = reuse("sectab", function() return Tab(c, SECTION_ROW_H) end)
         t:SetPoint("TOPLEFT", x, -8)
         t:Set(s.label, nil, s == found)
         t:SetScript("OnClick", function() db.sec[a.name] = s.key; Render() end)
         x = x + t:GetWidth() + 4
+        row[#row + 1] = t
+    end
+    -- more tabs than fit (12-30, VoidHonor's 12: About ran out of the window): the padding shrinks evenly, never the words
+    local avail = ((c:GetWidth() or 0) > 0 and c:GetWidth() or (W - 40)) - 16
+    if x - 4 > avail + 8 then
+        local need = 0
+        for _, t in ipairs(row) do
+            t.need = t.text:GetStringWidth() + t.note:GetStringWidth() + 16
+            need = need + t.need
+        end
+        local extra = math.max(0, (avail - need - 4 * (#row - 1)) / #row)
+        local xx = 8
+        for _, t in ipairs(row) do
+            t:SetWidth(t.need + extra)
+            t:ClearAllPoints(); t:SetPoint("TOPLEFT", xx, -8)
+            xx = xx + t:GetWidth() + 4
+        end
     end
     if found.key == "about" then AboutBody(c, a, st, def) return end
     -- a real page: its panel is built once and kept
@@ -549,7 +593,7 @@ local function StartPage(c)
     for _, g in ipairs(groupsHere()) do
         for _, a in ipairs(g.addons) do
             local st = State(a)
-            local t = piece(CreateFrame("Button", nil, c, "BackdropTemplate"))
+            local t = piece(CreateFrame("Button", nil, c))
             t:SetSize(tw, th)
             t:SetPoint("TOPLEFT", x0 + (col % 4) * (tw + 8), y0 - math.floor(col / 4) * (th + 8))
             local lit = st == "on"

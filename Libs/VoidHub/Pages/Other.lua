@@ -356,9 +356,9 @@ local function CalSettings(host)
     }
     if R and R.IsEnabled then
         items[#items + 1] = { "check", "Reminders before events you accepted", function() return R:IsEnabled() end, function(on) R:SetEnabled(on) end }
-        items[#items + 1] = { "number", "Remind me (minutes before)", function() return VoidCalendarDB.defaultReminderMinutes or 30 end,
-            function(v) VoidCalendarDB.defaultReminderMinutes = v; if R.Reschedule then R:Reschedule() end end, "Press Enter to save." }
-        items[#items + 1] = { "check", "Reminder sound", function() return VoidCalendarDB.notificationSound end, function(on) VoidCalendarDB.notificationSound = on end }
+        items[#items + 1] = { "number", "Remind me (minutes before)", function() return C:GetDB().defaultReminderMinutes or 30 end,
+            function(v) C:GetDB().defaultReminderMinutes = v; if R.Reschedule then R:Reschedule() end end, "Press Enter to save." }
+        items[#items + 1] = { "check", "Reminder sound", function() return C:GetDB().notificationSound end, function(on) C:GetDB().notificationSound = on end }   -- (the calendar's own table: VoidScoutCalendarDB since the VoidScout grouping, 12-31)
     end
     return K.SettingsPage(host, { { title = "Calendar", items = items } }, 420)
 end

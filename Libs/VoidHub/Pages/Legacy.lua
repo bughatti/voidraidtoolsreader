@@ -112,7 +112,7 @@ function ns.LegacyBuild(host)
     local function render()
         if not P:IsVisible() then return end
         local Lg = L()
-        if not Lg then P.head:SetText(CYAN .. "Legacy|r  " .. GREY .. "needs VoidQuest|r"); P.list:SetData({}, true) return end
+        if not Lg then P.head:SetText(CYAN .. "Legacy|r  " .. GREY .. "needs VoidMap's quest guide|r"); P.list:SetData({}, true) return end
         -- the trees are read once per redraw (Codex 2026-11-28)
         local s, p
         if Lg.Available() then

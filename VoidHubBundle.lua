@@ -25,6 +25,10 @@
 -- Blizzard's NineSliceUtil.DisableSharpening, so a 1 px line always covers a pixel. It also
 -- moves the border 1/8 px up-left: a side sitting exactly on a pixel's middle (a box centred
 -- in an odd-width window) covered no pixel and vanished (2026-11-12).
+-- the Void kit this addon carries (VoidKit.lua loads before this file in every carrier, 2027-01-01): the drawer and
+-- the addon lists are drawn with it, like every other Void screen
+local _, bundleNS = ...
+local function Kit() return bundleNS and bundleNS.Kit end
 local function VoidPX()
     local s = UIParent and UIParent:GetEffectiveScale()
     if s and s > 0 and PixelUtil and PixelUtil.GetPixelToUIUnitFactor then return PixelUtil.GetPixelToUIUnitFactor() / s end
@@ -89,7 +93,7 @@ do
     -- 5: VoidCheatSheet is retail only (its WoW Forever sheets are in VoidDungeon, 2026-11-15): left
     --    out on WoW Forever again
     -- 7: right-click on the hub button opens the VoidHub window (Libs\VoidHub), Shift+right-click the older panel
-    local QUICK_VERSION = 12   -- 12 (2026-12-30): an addon's launcher can name its row (launcher.label: VoidLayer names the parts that run); 11 (2026-12-26): VoidMap is "Map & quests" with its parts under it (World map, Quest guide, GPS), like VoidBars; 10 (2026-12-21): an addon's parts as lines under it (launcher.parts: VoidBars' five), and the old separate entries they replace hidden; 9 (2026-12-21): the VoidBars merge's names (Bars & combat, Rotation key, Party & raid frames); 8 (2026-12-11): VoidCraft in the Professions group
+    local QUICK_VERSION = 17   -- 17 (2027-01-01): the drawer drawn with the kit (K.Popup); 16 (2026-12-31): Alt + click on the hub button hides it (a player asked 12-22); 15 (2026-12-31): the hub laid out by the six groupings (held since 12-26 until the last grouping was combined): one category per grouping (Questing and travel = VoidMap, Layers and gathering = VoidLayer, Bags gold and professions = VoidBags, Combat = VoidBars, PvP = VoidHonor, Groups and raids = VoidScout); a replaced addon's switches move under its host; Shift+right-click opens the newest addon list; 14 (2026-12-31): Cheat sheets are a line under VoidMap on retail; 13 (2026-12-31): the VoidScout grouping (Looking for group, Calendar, Pug raids are VoidScout parts); 12 (2026-12-30): an addon's launcher can name its row (launcher.label: VoidLayer names the parts that run); 11 (2026-12-26): VoidMap is "Map & quests" with its parts under it (World map, Quest guide, GPS), like VoidBars; 10 (2026-12-21): an addon's parts as lines under it (launcher.parts: VoidBars' five), and the old separate entries they replace hidden; 9 (2026-12-21): the VoidBars merge's names (Bars & combat, Rotation key, Party & raid frames); 8 (2026-12-11): VoidCraft in the Professions group
     if (_G.__VoidQuickVersion or 0) < QUICK_VERSION then
         _G.__VoidQuickVersion = QUICK_VERSION
         local Q = {}
@@ -99,21 +103,24 @@ do
         local FOREVER = (select(4, GetBuildInfo()) or 0) < 100000
 
         -- name, label, group; noForever = does nothing on WoW Forever (Midnight content)
-        local GROUPS = { "Questing and travel", "Gear and gold", "Professions", "Combat", "PvP and groups", "Other" }
+        -- one category per grouping: the six decided 2026-12-20 (VoidMap, VoidLayer, VoidBags, VoidBars, VoidHonor,
+        -- VoidLFG; the user 12-26: "put like things together"). "Other" stays last (unknown owners go there).
+        local GROUPS = { "Questing and travel", "Layers and gathering", "Bags, gold and professions", "Combat", "PvP", "Groups and raids", "Other" }
         local ADDONS = {
             { "VoidQuest", "Quests", 1 }, { "VoidGPS", "GPS", 1 }, { "VoidMap", "Map & quests", 1 },
-            { "VoidDungeon", "Dungeons", 1 },
-            { "VoidLayer", "Layers", 1 }, { "VoidSweep", "Map radar", 1 },
-            { "VoidGear", "Gear", 2 }, { "VoidBags", "Bags", 2 }, { "VoidAH", "Auction House", 2 },
-            { "VoidProf", "Professions", 3 }, { "VoidCraft", "Crafting", 3 }, { "VoidGather", "Gathering", 3 }, { "VoidFisher", "Fishing", 3 },
-            { "VoidBars", "Bars & combat", 4 }, { "VoidTank", "Tank tools", 4 },
+            { "VoidDungeon", "Dungeons", 1 }, { "VoidCheatSheet", "Cheat sheets", 1, true },
+            { "VoidLayer", "Layers", 2 }, { "VoidSweep", "Map radar", 2 }, { "VoidGather", "Gathering", 2 },
+            { "VoidBags", "Bags", 3 }, { "VoidAH", "Auction House", 3 },
+            { "VoidProf", "Professions", 3 }, { "VoidCraft", "Crafting", 3 }, { "VoidFisher", "Fishing", 3 },
+            { "VoidBars", "Bars & combat", 4 }, { "VoidGear", "Gear", 4 }, { "VoidTank", "Tank tools", 4 },
             { "VoidSequencer", "Rotation key", 4 }, { "VoidPlates", "Nameplates", 4 },
-            { "VoidFrames", "Party & raid frames", 4 }, { "VoidCheatSheet", "Cheat sheets", 4, true },
-            { "VoidRaidTools", "Raid tools", 4, true }, { "VoidRaidToolsReader", "VRT reader", 4, true },
-            { "VoidComp", "Comp tool", 4 },
-            { "VoidHonor", "PvP rank", 5 }, { "VoidBounty", "Bounties", 5 }, { "VoidScout", "Scout", 5 }, { "VoidPug", "Pug tracker", 5 },
-            { "VoidLFG", "Group finder", 5 }, { "VoidWatcher", "Watcher", 5 },
-            { "VoidCalendar", "Calendar", 6 }, { "VoidAsk", "Ask", 6 }, { "VoidUI", "UI", 6 },
+            { "VoidFrames", "Party & raid frames", 4 },
+            { "VoidHonor", "PvP rank", 5 }, { "VoidBounty", "Bounties", 5 },
+            { "VoidLFG", "Group finder", 6 }, { "VoidScout", "Scout", 6 }, { "VoidPug", "Pug tracker", 6 },
+            { "VoidWatcher", "Watcher", 6 }, { "VoidComp", "Comp tool", 6 },
+            { "VoidRaidTools", "Raid tools", 6, true }, { "VoidRaidToolsReader", "VRT reader", 6, true },
+            { "VoidCalendar", "Calendar", 6 }, { "VoidChat", "Chat", 6 },
+            { "VoidAsk", "Ask", 7 }, { "VoidUI", "UI", 7 },
         }
 
         local function isOn(e)
@@ -167,8 +174,18 @@ do
                     if type(list) == "function" then ok, list = pcall(list) end
                     if ok and type(list) == "table" then
                         parts[name] = list
-                        for _, p in ipairs(list) do if p.addon then replaced[p.addon] = true end end
+                        for _, p in ipairs(list) do if p.addon then replaced[p.addon] = name end end
                     end
+                end
+            end
+            -- a replaced addon's switches go under the addon that replaced it (12-26: the dungeon guide's Marking
+            -- board, Share fight results and Boss card sit under Map & quests, so Dungeons needs no line of its own)
+            for old, host in pairs(replaced) do
+                local sw = toggles[old]
+                if sw and host ~= old then
+                    toggles[host] = toggles[host] or {}
+                    for _, e in ipairs(sw) do table.insert(toggles[host], e) end
+                    toggles[old] = nil
                 end
             end
             for _, a in ipairs(ADDONS) do
@@ -366,22 +383,20 @@ do
         local function applyAlpha()
             if not box then return end
             local a = alpha()
-            box:SetBackdropColor(0.05, 0.05, 0.07, a)
-            box:SetBackdropBorderColor(0.56, 0.84, 1, 0.3 + 0.5 * a)
+            local K = Kit()
+            if K then K.Recolor(box, { K.BG[1], K.BG[2], K.BG[3], a }, { K.A[1], K.A[2], K.A[3], 0.3 + 0.5 * a }) end
             if box.pct then box.pct:SetText(("%d%%"):format(math.floor(a * 100 + 0.5))) end
         end
 
         local function build()
             if box then return end
-            box = CreateFrame("Frame", "VoidHubDrawer", UIParent, "BackdropTemplate")
+            box = CreateFrame("Frame", "VoidHubDrawer", UIParent)
             box:SetSize(240, 60)
             box:SetFrameStrata("HIGH")
             box:SetToplevel(true)   -- opens / clicks in front of other Void windows (2026-11-16)
             box:HookScript("OnShow", function(self) self:Raise() end)
             box:SetClampedToScreen(true)
-            box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = VoidPX() })
-            box:SetBackdropColor(0.05, 0.05, 0.07, 0.96)
-            box:SetBackdropBorderColor(0.56, 0.84, 1, 0.7)
+            if Kit() then Kit().Popup(box) end   -- the kit's floating box; applyAlpha sets its fill
             box:EnableMouse(true)
             local title = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             title:SetPoint("TOPLEFT", 10, -8)
@@ -489,16 +504,24 @@ do
         -- take over the hub button's left click (made by whichever bundle copy won its election)
         function Q.Install()
             local hub = _G.VoidHubMinimapBtn
-            if not hub or Q.hooked then return hub ~= nil end
+            if not hub or Q.hooked then return hub ~= nil and Q.hooked end
+            if not hub:GetScript("OnClick") then return false end   -- (made at load since 12-31, set up at login: wait)
             Q.hooked = true
             local orig = hub:GetScript("OnClick")
             hub:SetScript("OnClick", function(self, button)
-                if button == "LeftButton" then
+                if IsAltKeyDown() and _G.VoidHub_SetButtonShown then
+                    _G.VoidHub_SetButtonShown(false)
+                    Q.Hide()
+                    print(_G.VoidHub_HiddenNote())
+                elseif button == "LeftButton" then
                     if _G.VoidHubPopup then _G.VoidHubPopup:Hide() end   -- the old icon ring, never again
                     Q.Toggle()
                 elseif button == "RightButton" and _G.VoidHub_Toggle and not IsShiftKeyDown() then
                     -- the VoidHub window (7), even when an older copy made the button
                     _G.VoidHub_Toggle()
+                elseif button == "RightButton" and _G.VoidHub_ToggleInfo then
+                    -- Shift + right-click: the newest addon list, even when an older copy made the button (12-26)
+                    _G.VoidHub_ToggleInfo()
                 elseif orig then
                     orig(self, button)
                 end
@@ -536,6 +559,193 @@ do
     end)
 end
 
+----------------------------------------------------------------------
+-- The addon list (Shift + right-click the hub button, /vhub info): one row per main addon, under the six groupings
+-- (the user, 12-26: main addons with what they include, not the old addons one by one). Runs in EVERY copy, before the
+-- election, and the newest INFO_VERSION wins (it used to live after the election, so whichever copy loaded first, often
+-- an old one, decided what it showed). The panel's Shift + right-click calls _G.VoidHub_ToggleInfo.
+----------------------------------------------------------------------
+do
+    local INFO_VERSION = 2   -- 2 (2027-01-01): the list is a kit window (K.Window, K.Button)
+    if (_G.__VoidHubInfoVersion or 0) < INFO_VERSION then
+        _G.__VoidHubInfoVersion = INFO_VERSION
+        local CR, CG, CB = 0.00, 0.78, 1.00
+        -- only addons on CurseForge (the footer says so); merged ones are lines of their main addon
+        local LIST = {
+            { group = "Questing and travel" },
+            { name = "VoidMap", label = "Map & quests",
+              desc = "The world map, a quest guide, a GPS and a dungeon guide in one addon.",
+              includes = "World map, Quest guide (was VoidQuest), GPS (was VoidGPS), Dungeon guide (was VoidDungeon), Cheat sheets on retail (was VoidCheatSheet)" },
+            { group = "Layers and gathering" },
+            { name = "VoidLayer", label = "Layers",
+              desc = "Your layer and one-click layer hops (WoW Forever), every gathering spot on your map, and the rares and treasures that are up.",
+              includes = "Gathering (was VoidGather), Map radar (was VoidSweep)" },
+            { group = "Bags, gold and professions" },
+            { name = "VoidBags", label = "Bags",
+              desc = "Bags that sort themselves, a full Auction House, the cheapest way to level a profession, and crafting between players.",
+              includes = "Auction House (was VoidAH), Professions (was VoidProf)" },
+            { group = "Combat" },
+            { name = "VoidBars", label = "Bars & combat",
+              desc = "Action bars, party and raid frames, nameplates, a one-button rotation and gear in one addon.",
+              includes = "Action bars, Party & raid frames (was VoidFrames), Nameplates (was VoidPlates), Rotation key (was VoidSequencer), Gear (was VoidGear)" },
+            { group = "PvP" },
+            { name = "VoidHonor", label = "PvP rank",
+              desc = "WoW Forever PvP: your rank and this week's Rank Points cap, Field of Honor weeklies, what every battleground gave, and world PvP.",
+              includes = "Bounties (was VoidBounty)" },
+            { group = "Groups and raids" },
+            { name = "VoidScout", label = "Scout",
+              desc = "Player and group scores, the LFG board (WoW Forever), a calendar in your own time zone and pug raid lockouts.",
+              includes = "Looking for group (was VoidLFG), Calendar (was VoidCalendar), Pug raids (was VoidPug)" },
+            { name = "VoidRaidTools", label = "Raid tools", desc = "Kick rotations, tank swaps and boss helpers, next to DBM and BigWigs." },
+            { name = "VoidRaidToolsReader", label = "VRT reader", desc = "Records boss events so Raid tools' alerts know what really happens." },
+            { name = "VoidChat", label = "Chat", desc = "A cleaner chat window: tabs you can edit, copy any line, search, who looted what." },
+        }
+        local frame
+        local function loaded(name)
+            if C_AddOns and C_AddOns.IsAddOnLoaded then return C_AddOns.IsAddOnLoaded(name) and true or false end
+            return IsAddOnLoaded and IsAddOnLoaded(name) and true or false
+        end
+        local function copyMenu(self)
+            if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+            local reg = _G.VoidHubSettings or {}
+            local byChar = {}
+            for addon, r in pairs(reg) do
+                for _, key in ipairs(r.characters()) do
+                    byChar[key] = byChar[key] or {}
+                    table.insert(byChar[key], addon)
+                end
+            end
+            local chars = {}
+            for key in pairs(byChar) do chars[#chars + 1] = key end
+            table.sort(chars)
+            MenuUtil.CreateContextMenu(self, function(_, root)
+                if root.SetScrollMode then root:SetScrollMode(400) end
+                root:CreateTitle("Copy settings from")
+                if #chars == 0 then root:CreateTitle("|cff8c8c9eNo other character yet: log one in first.|r") end
+                for _, key in ipairs(chars) do
+                    local list = byChar[key]
+                    table.sort(list)
+                    local sub = root:CreateButton(key)
+                    sub:CreateButton(("|cff00c7ffAll Void addons (%d)|r"):format(#list), function()
+                        for _, addon in ipairs(list) do reg[addon].copyFrom(key) end
+                        ReloadUI()
+                    end)
+                    for _, addon in ipairs(list) do
+                        sub:CreateButton(addon, function() if reg[addon].copyFrom(key) then ReloadUI() end end)
+                    end
+                end
+            end)
+        end
+        local function build()
+            if frame then return frame end
+            frame = CreateFrame("Frame", "VoidHubAddonList", UIParent)
+            frame:SetSize(440, 540)
+            frame:SetPoint("CENTER")
+            frame:SetFrameStrata("HIGH")
+            frame:SetToplevel(true)
+            local K = Kit()
+            K.Window(frame, { title = "Void Addons" })   -- the kit's window: title bar, close cross
+            frame:Hide()
+            frame:SetMovable(true)
+            frame:SetClampedToScreen(true)
+            frame:EnableMouse(true)
+            frame:RegisterForDrag("LeftButton")
+            frame:SetScript("OnDragStart", frame.StartMoving)
+            -- kept where it was moved (same saved spot as the old list)
+            frame:SetScript("OnDragStop", function(self)
+                self:StopMovingOrSizing()
+                if self.SetUserPlaced then self:SetUserPlaced(false) end
+                local p, _, rp, x, y = self:GetPoint(1)
+                VoidHubCharDB = VoidHubCharDB or {}
+                if p then VoidHubCharDB.infoPos = { p, rp, math.floor(x + 0.5), math.floor(y + 0.5) } end
+            end)
+            frame:SetScript("OnShow", function(self)
+                self:Raise()
+                local p = VoidHubCharDB and VoidHubCharDB.infoPos
+                if type(p) == "table" and type(p[1]) == "string" then
+                    self:ClearAllPoints()
+                    self:SetPoint(p[1], UIParent, p[2] or p[1], tonumber(p[3]) or 0, tonumber(p[4]) or 0)
+                end
+                for _, row in ipairs(self.rows or {}) do
+                    local on = loaded(row.addon)
+                    row.state:SetText(on and "|cff66ff66[installed]|r" or "|cff888888[not installed]|r")
+                end
+            end)
+            table.insert(UISpecialFrames, "VoidHubAddonList")
+
+            local copyBtn = K.Button(frame, "Copy settings from...", 180, copyMenu)
+            copyBtn:SetHeight(20)
+            copyBtn:SetPoint("TOP", 0, -40)
+            copyBtn:HookScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+                GameTooltip:AddLine("Copy settings from another character", CR, CG, CB)
+                GameTooltip:AddLine("Each character keeps its own Void addon settings, and a new character starts with the last one you played. Pick a character to take its settings (then a /reload).", 0.8, 0.8, 0.85, true)
+                GameTooltip:Show()
+            end)
+            copyBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
+
+            local scroll = K.Scroll(frame)   -- the kit's scroll box
+            scroll:SetPoint("TOPLEFT", 14, -68)
+            scroll:SetPoint("BOTTOMRIGHT", -30, 22)
+            local content = CreateFrame("Frame", nil, scroll)
+            content:SetSize(390, 1)
+            scroll:SetScrollChild(content)
+
+            frame.rows = {}
+            local y = 0
+            for _, info in ipairs(LIST) do
+                if info.group then
+                    local h = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                    h:SetPoint("TOPLEFT", 0, -(y + (y > 0 and 6 or 0)))
+                    h:SetText(info.group)
+                    h:SetTextColor(1, 0.82, 0)
+                    y = y + (y > 0 and 6 or 0) + 18
+                else
+                    local row = CreateFrame("Frame", nil, content)
+                    row:SetWidth(390)
+                    row:SetPoint("TOPLEFT", 8, -y)
+                    row.addon = info.name
+                    local nameFs = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                    nameFs:SetPoint("TOPLEFT", 0, -2)
+                    nameFs:SetText(("|cff00c7ff%s|r  |cffccccd9%s|r"):format(info.name, info.label))
+                    row.state = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                    row.state:SetPoint("TOPRIGHT", -4, -3)
+                    local descFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                    descFs:SetPoint("TOPLEFT", 0, -18)
+                    descFs:SetWidth(378)   -- (a fixed width, so its height is known now)
+                    descFs:SetJustifyH("LEFT")
+                    descFs:SetText(info.desc)
+                    descFs:SetTextColor(0.65, 0.65, 0.7)
+                    local h = 18 + math.ceil(descFs:GetStringHeight() or 12)
+                    if info.includes then
+                        local inc = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                        inc:SetPoint("TOPLEFT", 0, -(h + 2))
+                        inc:SetWidth(378)
+                        inc:SetJustifyH("LEFT")
+                        inc:SetText("|cff8fd6ffIncludes:|r " .. info.includes)
+                        inc:SetTextColor(0.8, 0.8, 0.85)
+                        h = h + 2 + math.ceil(inc:GetStringHeight() or 12)
+                    end
+                    row:SetHeight(h + 2)
+                    frame.rows[#frame.rows + 1] = row
+                    y = y + h + 8
+                end
+            end
+            content:SetHeight(y)
+
+            local footer = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            footer:SetPoint("BOTTOM", 0, 6)
+            footer:SetText("All free on CurseForge: search \"bughatti\"  ·  voidscout.io")
+            footer:SetTextColor(0.5, 0.5, 0.55)
+            return frame
+        end
+        _G.VoidHub_ToggleInfo = function()
+            local f = build()
+            if f:IsShown() then f:Hide() else f:Show() end
+        end
+    end
+end
+
 
 -- Election guard — only first-loaded Void* addon does the work
 if _G.__VoidHubLoaded then return end
@@ -558,10 +768,10 @@ local KNOWN_VOID_ADDONS = {
     { name = "VoidBars",       label = "Action Bars",       public = true, desc = "Action bars with smart Consumables, Travel and Professions bars, profiles and layout presets." },
     { name = "VoidHonor",      label = "PvP Rank",          public = true, desc = "WoW Forever PvP: your rank and this week's Rank Points cap, Field of Honor weeklies, what every battleground gave, and world PvP enemy alerts." },
     { name = "VoidBounty",     label = "Bounties",          desc = "Now part of VoidHonor (its Bounties part): enemy players nearby, the players who killed you, and writs paid in vendor goods." },
-    { name = "VoidCalendar",   label = "Calendar",         public = true, desc = "A Void-themed calendar replacement that shows every event in your own time zone." },
+    { name = "VoidCalendar",   label = "Calendar",         public = true, desc = "Now part of VoidScout (its Calendar part): the Void calendar, every event in your own time zone, with reminders." },
     { name = "VoidChat",       label = "Chat",              public = true, desc = "A cleaner chat window: tabs you can edit, copy any line, search, see who looted what, and Void addon lines in their own tab." },
     { name = "VoidCraft",      label = "Crafting",          desc = "Now part of VoidBags: crafting between two players, who offers crafting in Trade chat, and every recipe you know." },
-    { name = "VoidCheatSheet", label = "Cheat Sheets",      public = true, desc = "In-game cheat sheets for every Midnight raid, the full Mythic+ pool, and delve bosses, auto-pops on pull." },
+    { name = "VoidCheatSheet", label = "Cheat Sheets",      public = true, desc = "Now part of VoidMap (its retail dungeon guide): cheat sheets for every Midnight raid, the Mythic+ pool and delve bosses, popping up on pull." },
     { name = "VoidDungeon",    label = "Dungeons",          public = true, desc = "WoW Forever dungeon guide inside VoidMap: maps, quests, boss loot, soft reserve, BoE handout and the marking board." },
     { name = "VoidComp",       label = "Comp Tool",         desc = "Group composition planning and balance helper." },
     { name = "VoidFisher",     label = "Fishing",           desc = "Fishing tracker: catches, their value and the best spots." },
@@ -570,15 +780,15 @@ local KNOWN_VOID_ADDONS = {
     { name = "VoidGear",       label = "Gear Planner",      public = true, desc = "What the top Mythic+ players of your spec wear, your upgrades, and where your crests should go." },
     { name = "VoidGPS",        label = "GPS",               public = true, desc = "Now part of VoidMap (its GPS part): type where you want to go, a route along walked paths, flight paths and zeppelins, through zones." },
     { name = "VoidLayer",      label = "Layers, gathering & treasures", public = true, desc = "Layers (WoW Forever): your layer and one-click hops. Gathering: herb, ore and skinning spots, shared. Treasures & camps: rares and treasures up right now. Use only the parts you want." },
-    { name = "VoidLFG",        label = "Group Finder",      public = true, desc = "WoW Forever: every player looking for a group in one list: LFG chat and the Group Finder together, with where each player is and groups in every language." },
+    { name = "VoidLFG",        label = "Group Finder",      public = true, desc = "Now part of VoidScout (its Looking for group part): on WoW Forever every player looking for a group in one list, LFG chat and the Group Finder together." },
     { name = "VoidMap",        label = "World Map",         public = true, desc = "The world map in a window of its own with your quests beside it, plus a dungeon guide: boss tips for your role, loot and Mythic+ on retail; maps, quests and loot on WoW Forever." },
     { name = "VoidPlates",     label = "Nameplates",        public = true, desc = "Clean, readable enemy nameplates: who is casting, what to kick and who it is aimed at." },
     { name = "VoidProf",       label = "Professions",       public = true, desc = "Now part of VoidBags (its Professions part): what to spend profession knowledge on, this week's knowledge sources, and the cheapest way to level." },
-    { name = "VoidPug",        label = "Pug Tracker",       public = true, desc = "Track pug raid lockouts automatically, never lose contact with a good pug leader." },
+    { name = "VoidPug",        label = "Pug Tracker",       public = true, desc = "Now part of VoidScout (its Pug raids part): pug raid lockouts tracked automatically, and the pug leaders worth keeping." },
     { name = "VoidQuest",      label = "Quests",            public = true, desc = "Now part of VoidMap (its Quest guide part): your campaign, your zone, and the quest nearest to you, on retail and WoW Forever." },
     { name = "VoidRaidTools",  label = "Raid Tools",        public = true, desc = "A complement to DBM and BigWigs that handles the parts they leave to you: kick rotation, tank swaps, boss helpers." },
     { name = "VoidRaidToolsReader", label = "VRT Reader",   public = true, desc = "The required companion to VoidRaidTools. Records boss events so its alerts know what really happens in each fight." },
-    { name = "VoidScout",      label = "Scout",             public = true, desc = "Behavior-aware player and group scoring for the Premade Groups finder." },
+    { name = "VoidScout",      label = "Scout",             public = true, desc = "Group finding in one addon: player and group scores, the LFG board, the Void calendar and pug raid tracking. Each part can be turned off." },
     { name = "VoidSequencer",  label = "Sequencer",         public = true, desc = "One-button rotations and recommended talent builds for every spec, with a single-target / AoE switch." },
     { name = "VoidSweep",      label = "Map Radar",         public = true, desc = "Now part of VoidLayer (its Treasures & camps part): rares, world bosses, treasures and lore that are up right now." },
     { name = "VoidTank",       label = "Tank Tools",        desc = "Tank-swap alerts and threat tracking." },
@@ -794,19 +1004,14 @@ end
 ----------------------------------------------------------------------
 local function BuildInfoFrame()
     if infoFrame then return infoFrame end
-    infoFrame = CreateFrame("Frame", "VoidHubInfo", UIParent, "BackdropTemplate")
+    infoFrame = CreateFrame("Frame", "VoidHubInfo", UIParent)
     infoFrame:SetSize(440, 540)
     infoFrame:SetPoint("CENTER")
     infoFrame:SetFrameStrata("HIGH")
     infoFrame:SetToplevel(true)
     infoFrame:HookScript("OnShow", function(self) self:Raise() end)
-    infoFrame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = VoidPX(),
-    })
-    infoFrame:SetBackdropColor(0.04, 0.05, 0.08, 0.97)
-    infoFrame:SetBackdropBorderColor(CYAN_R, CYAN_G, CYAN_B, 0.85)
+    local K = Kit()
+    K.Window(infoFrame, { title = "Void Addons" })   -- the kit's window: title bar, close cross
     infoFrame:Hide()
     infoFrame:SetMovable(true)
     infoFrame:SetClampedToScreen(true)
@@ -868,26 +1073,12 @@ local function BuildInfoFrame()
     end)
     table.insert(UISpecialFrames, "VoidHubInfo")
 
-    -- Title
-    local title = infoFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOP", 0, -10)
-    title:SetText("|cff8fd6ffVoid Addons|r")
-
-    -- Close button
-    local close = CreateFrame("Button", nil, infoFrame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", -2, -2)
 
     -- Copy settings from another character: settings are per character in
     -- every Void addon (CharSettings.lua), which sign up in VoidHubSettings.
-    local copyBtn = CreateFrame("Button", nil, infoFrame, "BackdropTemplate")
-    copyBtn:SetSize(180, 20)
-    copyBtn:SetPoint("TOP", 0, -34)
-    copyBtn:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = VoidPX() })
-    copyBtn:SetBackdropColor(0.10, 0.12, 0.15, 1)
-    copyBtn:SetBackdropBorderColor(CYAN_R, CYAN_G, CYAN_B, 0.6)
-    local copyText = copyBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    copyText:SetPoint("CENTER")
-    copyText:SetText("Copy settings from...")
+    local copyBtn = K.Button(infoFrame, "Copy settings from...", 180)
+    copyBtn:SetHeight(20)
+    copyBtn:SetPoint("TOP", 0, -40)
     copyBtn:SetScript("OnClick", function(self)
         if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
         local reg = _G.VoidHubSettings or {}
@@ -924,21 +1115,17 @@ local function BuildInfoFrame()
             end
         end)
     end)
-    copyBtn:SetScript("OnEnter", function(self)
-        self:SetBackdropBorderColor(CYAN_R, CYAN_G, CYAN_B, 1)
+    copyBtn:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:AddLine("Copy settings from another character", CYAN_R, CYAN_G, CYAN_B)
         GameTooltip:AddLine("Each character keeps its own Void addon settings, and a new character starts with the last one you played. Pick a character to take its settings for all your Void addons or just one. A reload applies them.", 0.9, 0.9, 0.9, true)
         GameTooltip:Show()
     end)
-    copyBtn:SetScript("OnLeave", function(self)
-        self:SetBackdropBorderColor(CYAN_R, CYAN_G, CYAN_B, 0.6)
-        GameTooltip:Hide()
-    end)
+    copyBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
 
     -- Scrollable list of addons
-    local scroll = CreateFrame("ScrollFrame", nil, infoFrame, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 14, -62)
+    local scroll = K.Scroll(infoFrame)   -- the kit's scroll box
+    scroll:SetPoint("TOPLEFT", 14, -68)
     scroll:SetPoint("BOTTOMRIGHT", -30, 26)   -- (clear of the footer line under it: they touched, seen live 12-27)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(390, 1)
@@ -992,6 +1179,8 @@ local function BuildInfoFrame()
 end
 
 local function ToggleInfo()
+    -- the newest addon list (INFO_VERSION, above the election); this older one only where no copy has it
+    if _G.VoidHub_ToggleInfo then return _G.VoidHub_ToggleInfo() end
     BuildInfoFrame()
     if infoFrame:IsShown() then infoFrame:Hide() else infoFrame:Show() end
 end
@@ -999,12 +1188,46 @@ end
 ----------------------------------------------------------------------
 -- Hub button on minimap
 ----------------------------------------------------------------------
-local function CreateHubButton()
-    if hubBtn then return end
-    if _G.VoidHubMinimapBtn then return end   -- another addon's bundle already created it
-    if not Minimap then return end
+-- The button is claimed when this file loads (2026-12-31), before any copy's login timer: older copies create it at
+-- PLAYER_LOGIN + 0.5 s only if _G.VoidHubMinimapBtn is free, so they stand down. Its name ends in "MinimapButton" so
+-- button collectors pick it up (MinimapButtonButton collects names with MinimapButton / MinimapIcon / LibDBIcon10_;
+-- a player asked on Discord 12-27); the old name stays an alias for the copies that look it up.
+local hubBtnMine, hubBtnSetUp = false, false
+if not _G.VoidHubMinimapBtn and Minimap then
+    hubBtn = CreateFrame("Button", "VoidHubMinimapButton", Minimap)
+    hubBtn:Hide()   -- shown at login (unless the player hid it)
+    _G.VoidHubMinimapBtn = hubBtn
+    hubBtnMine = true
+end
 
-    hubBtn = CreateFrame("Button", "VoidHubMinimapBtn", Minimap)
+-- Show or hide the hub button (per character: VoidHubCharDB.hideButton). A player asked 12-22 to remove it; Alt+click
+-- hides it, the VoidHub window's "Minimap button" switch and /vhub button bring it back. The newest copy's wins.
+do
+    local API_VERSION = 1
+    if (_G.__VoidHubButtonAPI or 0) < API_VERSION then
+        _G.__VoidHubButtonAPI = API_VERSION
+        _G.VoidHub_SetButtonShown = function(on)
+            VoidHubCharDB = VoidHubCharDB or {}
+            VoidHubCharDB.hideButton = (not on) and true or nil
+            local b = _G.VoidHubMinimapBtn
+            if b and b.SetShown then b:SetShown(on and true or false) end
+        end
+        _G.VoidHub_ButtonShown = function()
+            return not (VoidHubCharDB and VoidHubCharDB.hideButton)
+        end
+        -- how to get it back: the VoidHub window where there is one (WoW Forever), else /vhub button (retail)
+        _G.VoidHub_HiddenNote = function()
+            if _G.VoidHub_Toggle then
+                return "|cff8fd6ff[VoidHub]|r Minimap button hidden. To bring it back: type |cff8fd6ff/vhub|r and click \"Show minimap button\" at the top of the window."
+            end
+            return "|cff8fd6ff[VoidHub]|r Minimap button hidden. To bring it back: type |cff8fd6ff/vhub button|r."
+        end
+    end
+end
+
+local function CreateHubButton()
+    if not (hubBtnMine and hubBtn) or hubBtnSetUp then return end   -- another copy made it (and sets it up)
+    hubBtnSetUp = true
     hubBtn:SetSize(28, 28)
     hubBtn:SetFrameStrata("MEDIUM")
     hubBtn:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 11)
@@ -1024,6 +1247,11 @@ local function CreateHubButton()
     -- Right-click = the VoidHub window (Libs\VoidHub, in every Void addon since 2026-11-25); Shift+right-click = the
     -- older panel (all Void addons + copy settings from another character). A copy without the window: the panel.
     hubBtn:SetScript("OnClick", function(_, button)
+        if IsAltKeyDown() then
+            _G.VoidHub_SetButtonShown(false)
+            print(_G.VoidHub_HiddenNote())
+            return
+        end
         if button == "RightButton" then
             if _G.VoidHub_Toggle and not IsShiftKeyDown() then _G.VoidHub_Toggle() else ToggleInfo() end
         else
@@ -1041,6 +1269,7 @@ local function CreateHubButton()
             GameTooltip:AddLine("Right-click: all Void addons, copy settings from another character", 1, 1, 1)
         end
         GameTooltip:AddLine("Drag: reposition", 0.7, 0.7, 0.7)
+        GameTooltip:AddLine("Alt + click: hide this button", 0.7, 0.7, 0.7)
         local buttons = DiscoverVoidButtons()
         if #buttons > 0 then
             GameTooltip:AddLine(" ")
@@ -1052,20 +1281,20 @@ local function CreateHubButton()
 
     hubBtn:SetMovable(true)
     hubBtn:RegisterForDrag("LeftButton")
-    hubBtn:SetScript("OnDragStart", function(self) self._dragging = true end)
-    hubBtn:SetScript("OnDragStop",  function(self) self._dragging = false end)
-    hubBtn:SetScript("OnUpdate", function(self)
-        if self._dragging then
-            local mx, my = Minimap:GetCenter()
-            local scale = Minimap:GetEffectiveScale()
-            local px, py = GetCursorPosition()
-            px = px / scale; py = py / scale
-            VoidHubCharDB = VoidHubCharDB or {}
-            VoidHubCharDB.minimapAngle = math.deg(math.atan2(py - my, px - mx))
-            PositionHub(self)
-        end
-    end)
+    -- the drag follows the cursor only while dragging (12-31: an OnUpdate ran every frame the whole session)
+    local function follow(self)
+        local mx, my = Minimap:GetCenter()
+        local scale = Minimap:GetEffectiveScale()
+        local px, py = GetCursorPosition()
+        px = px / scale; py = py / scale
+        VoidHubCharDB = VoidHubCharDB or {}
+        VoidHubCharDB.minimapAngle = math.deg(math.atan2(py - my, px - mx))
+        PositionHub(self)
+    end
+    hubBtn:SetScript("OnDragStart", function(self) self:SetScript("OnUpdate", follow) end)
+    hubBtn:SetScript("OnDragStop",  function(self) self:SetScript("OnUpdate", nil) end)
     PositionHub(hubBtn)
+    hubBtn:SetShown(_G.VoidHub_ButtonShown())
 end
 
 ----------------------------------------------------------------------
@@ -1125,6 +1354,10 @@ SlashCmdList["VOIDHUB"] = function(msg)
         end
     elseif msg == "info" or msg == "i" then
         ToggleInfo()
+    elseif msg == "button" or msg == "minimap" then
+        local on = not _G.VoidHub_ButtonShown()
+        _G.VoidHub_SetButtonShown(on)
+        print("|cff8fd6ff[VoidHub]|r Minimap button " .. (on and "|cff66ff66shown|r." or "|cffff9933hidden|r (/vhub button shows it again)."))
     elseif msg == "" and _G.VoidHub_Toggle then
         _G.VoidHub_Toggle()   -- the VoidHub window
     elseif msg == "" or msg == "help" then
@@ -1133,6 +1366,7 @@ SlashCmdList["VOIDHUB"] = function(msg)
         print("  |cff8fd6ff/vhub help|r — show this help")
         print("  |cff8fd6ff/vhub satellites|r — toggle individual minimap icons")
         print("  |cff8fd6ff/vhub info|r — open the Void Addons info panel")
+        print("  |cff8fd6ff/vhub button|r — show or hide the minimap button")
     end
 end
 

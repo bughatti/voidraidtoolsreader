@@ -2,7 +2,7 @@
 ## Title: |cff00c7ffVRT|r |cffff8040Reader|r (Sessions)
 ## Notes: Required companion to VoidRaidTools. Captures boss cast events + friendly auras during raid encounters and uploads (with your consent) to api.voidscout.io. First-run dialog explains exactly what's collected; /vrtr optout to keep recordings local-only. Discord: https://discord.gg/7ZHmx7zMDh
 ## Author: Vede
-## Version: 1.0.20
+## Version: 1.1.0
 ## DefaultState: enabled
 ## SavedVariables: VoidRaidToolsReaderDB
 ## SavedVariablesPerCharacter: VoidRaidToolsReaderCharDB, VoidHubCharDB
@@ -11,6 +11,7 @@
 # Consent dialog must load BEFORE SessionRecorder so the predicate
 # VRTReader_IsUploadAllowed() is defined when queueForUpload checks it.
 VoidMove.lua
+VoidKit.lua
 ConsentDialog.lua
 Core.lua
 IdentityProbes.lua

@@ -85,15 +85,14 @@ StaticPopupDialogs["VOIDHUB_SEQ_DELETE"] = {
 local TD
 local function textDialog(o)
     if not TD then
-        TD = CreateFrame("Frame", "VoidHubSeqText", UIParent, "BackdropTemplate")
+        TD = CreateFrame("Frame", "VoidHubSeqText", UIParent)
         TD:SetSize(560, 340); TD:SetPoint("CENTER"); TD:SetFrameStrata("DIALOG"); TD:EnableMouse(true)
-        K.Box(TD, K.BG, { K.A[1], K.A[2], K.A[3], 0.8 })
+        K.Window(TD, { title = "" })   -- the Void window: title bar (TD.title), close cross (2027-01-01)
         TD:SetMovable(true); TD:RegisterForDrag("LeftButton")
         TD:SetScript("OnDragStart", TD.StartMoving); TD:SetScript("OnDragStop", TD.StopMovingOrSizing)
         tinsert(UISpecialFrames, "VoidHubSeqText")   -- Esc closes it
-        TD.title = K.Text(TD, "GameFontNormalLarge"); TD.title:SetPoint("TOPLEFT", 14, -12)
-        TD.help = K.Text(TD, "GameFontHighlightSmall"); TD.help:SetPoint("TOPLEFT", 14, -36); TD.help:SetWidth(530)
-        local area = CreateFrame("Frame", nil, TD, "BackdropTemplate")
+        TD.help = K.Text(TD, "GameFontHighlightSmall"); TD.help:SetPoint("TOPLEFT", 14, -TD.top - 6); TD.help:SetWidth(530)
+        local area = CreateFrame("Frame", nil, TD)
         area:SetPoint("TOPLEFT", 14, -72); area:SetPoint("BOTTOMRIGHT", -14, 46)
         K.Box(area, K.PANEL, K.EDGE)
         local sf = CreateFrame("ScrollFrame", nil, area)
@@ -123,7 +122,7 @@ local function textDialog(o)
         TD.cancel = K.Button(TD, "Close", 100, function() TD:Hide() end)
         TD.cancel:SetPoint("RIGHT", TD.ok, "LEFT", -8, 0)
     end
-    TD.title:SetText(o.title or ""); TD.help:SetText(o.help or "")
+    TD.title:SetText(K.ICE .. (o.title or "") .. "|r"); TD.help:SetText(o.help or "")
     TD.edit:SetText(o.text or ""); TD.edit:SetCursorPosition(0)
     TD.onAccept = o.onAccept
     TD.ok:SetShown(not o.readOnly); TD.ok:SetLabel(o.okText or "OK")

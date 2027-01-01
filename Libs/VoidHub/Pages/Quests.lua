@@ -96,6 +96,7 @@ local function FillCat(b, c)
 end
 
 local function MakeRow(row)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")   -- left: the quest's page, right: show the way (VoidMap 01-01)
     row:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
     row:GetHighlightTexture():SetVertexColor(K.A[1], K.A[2], K.A[3], 0.10)
     row.icon = row:CreateTexture(nil, "ARTWORK")
@@ -124,7 +125,7 @@ local function MakeRow(row)
         end)
         row.items[k] = b
     end
-    row:SetScript("OnClick", function(s)
+    row:SetScript("OnClick", function(s, button)
         local e, q = s.item, VQ()
         if not (e and q) then return end
         if e.drop then
@@ -133,8 +134,11 @@ local function MakeRow(row)
             if link then K.InsertLink(link) elseif q.Book.GoDrop then q.Book.GoDrop(e) end
         elseif e.vendor then
             if VoidGPS and VoidGPS.Goods then VoidGPS.Goods:GoVendor(e.v, e.name) end
-        elseif e.logOnly then   -- (no data of ours: the game's own tracking)
-            safe(C_SuperTrack.SetSuperTrackedQuestID, e.id)
+        elseif e.logOnly then   -- (no data of ours: its page from the quest log, right-click the game's own tracking)
+            if button ~= "RightButton" and VoidMap and VoidMap.QuestClick then VoidMap.QuestClick(e.id, button, s:GetParent())
+            else safe(C_SuperTrack.SetSuperTrackedQuestID, e.id) end
+        elseif e.id and VoidMap and VoidMap.QuestClick then
+            VoidMap.QuestClick(e.id, button, s:GetParent())
         elseif e.id and FZ() then
             FZ():Go(e.id)
         end
@@ -153,7 +157,7 @@ local function MakeRow(row)
             GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetItemByID(e.item)
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine("Sold by " .. e.v.name, 0.6, 1, 0.6)
-            GameTooltip:AddLine("Click: the way to the vendor (VoidGPS)", 0.6, 0.6, 0.6)
+            GameTooltip:AddLine("Click: the way to the vendor (GPS)", 0.6, 0.6, 0.6)
             GameTooltip:Show()
         elseif e.logOnly then
             GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
@@ -621,7 +625,11 @@ local function ZoneBuild(host)
         row:GetHighlightTexture():SetVertexColor(K.A[1], K.A[2], K.A[3], 0.10)
         row.text = K.Text(row, "GameFontHighlight"); row.text:SetPoint("LEFT", 4, 0); row.text:SetPoint("RIGHT", -80, 0); row.text:SetWordWrap(false)
         row.right = K.Text(row, "GameFontDisableSmall"); row.right:SetPoint("RIGHT", -4, 0)
-        row:SetScript("OnClick", function(s) if s.item and FZ() then FZ():Go(s.item.id) end end)
+        row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        row:SetScript("OnClick", function(s, button)
+            if not s.item then return end
+            if VoidMap and VoidMap.QuestClick then VoidMap.QuestClick(s.item.id, button, s:GetParent()) elseif FZ() then FZ():Go(s.item.id) end
+        end)
         row:SetScript("OnEnter", function(s) if s.item and FZ() and FZ().QuestTooltip then FZ().QuestTooltip(s, s.item.id) end end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end, function(row, e)
@@ -719,7 +727,7 @@ RouteDraw = function(q, plan, why)
     if #sk.pvp > 0 then foot[#foot + 1] = "|cffff5050PvP:|r " .. table.concat(sk.pvp, ", ") end
     if #sk.unknown > 0 then foot[#foot + 1] = "|cffaaaaaaNo known place yet:|r " .. table.concat(sk.unknown, ", ") end
     if #sk.grey > 0 then foot[#foot + 1] = "|cff999999Grey, left out:|r " .. table.concat(sk.grey, ", ") end
-    if not (VoidGPS and VoidGPS.TravelTime) then foot[#foot + 1] = "|cffaaaaaaWith VoidGPS the way between stops counts flight paths and zeppelins.|r" end
+    if not (VoidGPS and VoidGPS.TravelTime) then foot[#foot + 1] = "|cffaaaaaaWith the GPS part on, the way between stops counts flight paths and zeppelins.|r" end
     RP.foot:SetText(table.concat(foot, "\n"))
 end
 
@@ -745,7 +753,7 @@ local function RouteBuild(host)
     RP.again:SetPoint("TOPRIGHT", -12, -8)
     RP.foot = K.Text(RP, "GameFontHighlightSmall"); RP.foot:SetPoint("BOTTOMLEFT", 16, 30); RP.foot:SetPoint("RIGHT", -16, 0)
     RP.foot:SetJustifyV("BOTTOM"); RP.foot:SetMaxLines(6)
-    RP.hint = K.Text(RP, "GameFontDisableSmall", "Click a step: the way there (VoidGPS) and the quest is tracked. Plans again when your quest log changes.")
+    RP.hint = K.Text(RP, "GameFontDisableSmall", "Click a step: the way there (GPS) and the quest is tracked. Plans again when your quest log changes.")
     RP.hint:SetPoint("BOTTOMLEFT", 16, 10)
     RP.list = K.List(RP, 20, function(row)
         row:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
@@ -770,7 +778,7 @@ local function RouteBuild(host)
                     (qt and qt:Minutes(st.q.qid)) and " (players' time)" or " (a guess from what's left)"), 1, 1, 1)
             end
             GameTooltip:AddLine(zoneName(st.map) .. (st.travel > 20 and (" · ~%s to get there"):format(mins(st.travel)) or ""), .53, .8, 1)
-            GameTooltip:AddLine("Click: guide me there (VoidGPS) and track the quest", .6, .6, .6)
+            GameTooltip:AddLine("Click: guide me there (GPS) and track the quest", .6, .6, .6)
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -808,16 +816,15 @@ local function SettingsBuild(host)
         guidance[#guidance + 1] = { "choice", "Density", { { "min", "Min" }, { "mid", "Mid" }, { "max", "Max" } }, g, s }
     end
     local general = {
-        check("Show minimap button", "minimapShow"),
         check("Show quest levels", "questLevels", "Puts the quest's level in front of its name on the panel's quest lines: [30], [30D] for a dungeon quest, [30R] raid, [30+] elite."),
-        check("Announce auto-actions in chat", "announceActions", "Print a line each time VoidQuest auto-accepts or turns in a quest."),
+        check("Announce auto-actions in chat", "announceActions", "Print a line each time the quest guide auto-accepts or turns in a quest."),
     }
     local share = {}
     if q.Share then
         share = {
-            check("Share quest givers with other players", "share", "WoW Forever has no quest markers on the map. When you find a quest giver, VoidQuest tells a few other VoidQuest players online where it is (by hidden addon whisper), and learns the ones they find. Sent: the quest, the NPC and its spot, only after you've left that map. A spot is used once two players agree on it."),
-            check("Let VoidQuest players on your quest ask you to group", "groupAsks", "Another VoidQuest player in your zone on the same quest can ask you to group: a pop-up with their name, level and class, Accept or No thanks. Only when you're solo, out of combat and outside instances, at most once every 3 minutes."),
-            check("Say when VoidQuest players here share your quests", "groupArrival", "Arriving in a zone, one chat line when other VoidQuest players there are on your quests, at most once per zone every 30 minutes."),
+            check("Share quest givers with other players", "share", "WoW Forever has no quest markers on the map. When you find a quest giver, VoidMap tells a few other VoidMap players online where it is (by hidden addon whisper), and learns the ones they find. Sent: the quest, the NPC and its spot, only after you've left that map. A spot is used once two players agree on it."),
+            check("Let VoidMap players on your quest ask you to group", "groupAsks", "Another VoidMap player in your zone on the same quest can ask you to group: a pop-up with their name, level and class, Accept or No thanks. Only when you're solo, out of combat and outside instances, at most once every 3 minutes."),
+            check("Say when VoidMap players here share your quests", "groupArrival", "Arriving in a zone, one chat line when other VoidMap players there are on your quests, at most once per zone every 30 minutes."),
             check("Say when someone in chat is on your elite quests", "questLfgAlert", "When a chat line names one of your elite quests, one chat line with their name to click and whisper. At most once per player and quest every 10 minutes."),
         }
         local LH = rawget(_G, "VoidLayerHelp")
@@ -826,7 +833,7 @@ local function SettingsBuild(host)
     end
     local blocks = {
         { title = "Hands-free (auto)", items = {
-            check("Master hands-free", "auto", "Turn all auto actions on/off. When off, VoidQuest only guides -- you accept/turn in yourself."),
+            check("Master hands-free", "auto", "Turn all auto actions on/off. When off, the quest guide only guides -- you accept/turn in yourself."),
             check("Auto-accept quests", "autoAccept", nil, true),
             check("Auto turn-in quests", "autoTurnIn", nil, true),
             check("Auto-claim single rewards", "autoReward", "Automatically take the reward when there's only one. Choice rewards always pause below.", true),
